@@ -128,35 +128,21 @@ jobs:
             git push origin "$tag"
           done
 
-      # Announces the release on Discord. Needs the DISCORD_WEBHOOK secret (repository or organization); without it the step is
-      # skipped. The embed carries the changelog section of this mod version and the link to the GitHub release.
+      # Posts the new version to Discord (same embed as Thaumaturge Tech Compats). Only on a version bump commit, so the
+      # rebuilds of workflow fixes stay silent. Needs the DISCORD_WEBHOOK secret (repository or organization); without it
+      # the step is skipped.
       - name: Notify Discord
-        if: ${{ success() }}
+        if: ${{ success() && contains(github.event.head_commit.message, 'Bump Version') }}
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           MOD_VERSION: ${{ steps.mod_props.outputs.mod_version }}
-          RELEASE_VERSION: ${{ steps.mod_props.outputs.release_version }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ steps.mod_props.outputs.release_version }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-          if [ -z "${DISCORD_WEBHOOK:-}" ]; then echo "DISCORD_WEBHOOK is not set, skipping the Discord notice"; exit 0; fi
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret, skipping"; exit 0; fi
           MC="${BRANCH#multiloader/}"
-
-          CHANGELOG=$(awk -v v="$MOD_VERSION" '/^## /{ if (found) exit; if (index($0, "## " v " ") == 1 && $0 !~ /\(Español\)/) found=1 } found' CHANGELOG.md | tail -n +2)
-          [ -n "$CHANGELOG" ] || CHANGELOG="Construction Wands Revived $MOD_VERSION for Minecraft $MC."
-          CHANGELOG=$(printf '%s' "$CHANGELOG" | head -c 3500)
-
-          payload=$(jq -nc \
-            --arg title "Construction Wands Revived $MOD_VERSION (Minecraft $MC)" \
-            --arg url "$RELEASE_URL" \
-            --arg desc "$CHANGELOG" \
-            '{username: "Construction Wands Revived",
-              embeds: [{title: $title, url: $url, description: $desc, color: 5814783}]}')
-
-          # Attach the jars; if Discord refuses the upload (size), send the embed alone
-          files=()
-          i=0
-          for jar in dist/*.jar; do files+=(-F "files[$i]=@$jar"); i=$((i+1)); done
-          curl -sS --fail-with-body -F "payload_json=$payload" "${files[@]}" "$DISCORD_WEBHOOK" \
-            || curl -sS --fail-with-body -X POST -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK"
+          tag="$MC-$MOD_VERSION"
+          payload=$(jq -nc --arg title "Construction Wands Revived $tag" --arg url "$RELEASE_URL" \
+            --arg desc "New release for Minecraft $MC: version $MOD_VERSION." \
+            '{embeds: [{title: $title, url: $url, description: $desc, color: 5814783}]}')
+          curl -sS --fail-with-body -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK"
