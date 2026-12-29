@@ -128,3 +128,31 @@ jobs:
             git tag "$tag"
             git push origin "$tag"
           done
+
+      # Announces the release on Discord. Needs the DISCORD_WEBHOOK_URL secret of the repository; without it the step is
+      # skipped. The embed carries the changelog section of this mod version and the link to the GitHub release.
+      - name: Notify Discord
+        if: ${{ success() }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MOD_VERSION: ${{ steps.mod_props.outputs.mod_version }}
+          RELEASE_VERSION: ${{ steps.mod_props.outputs.release_version }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ steps.mod_props.outputs.release_version }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then echo "DISCORD_WEBHOOK_URL is not set, skipping the Discord notice"; exit 0; fi
+          MC="${BRANCH#multiloader/}"
+
+          CHANGELOG=$(awk -v v="$MOD_VERSION" '/^## /{ if (found) exit; if (index($0, "## " v " ") == 1 && $0 !~ /\(Español\)/) found=1 } found' CHANGELOG.md | tail -n +2)
+          [ -n "$CHANGELOG" ] || CHANGELOG="Construction Wands Revived $MOD_VERSION for Minecraft $MC."
+          CHANGELOG=$(printf '%s' "$CHANGELOG" | head -c 3500)
+
+          payload=$(jq -nc \
+            --arg title "Construction Wands Revived $MOD_VERSION (Minecraft $MC)" \
+            --arg url "$RELEASE_URL" \
+            --arg desc "$CHANGELOG" \
+            '{username: "Construction Wands Revived",
+              embeds: [{title: $title, url: $url, description: $desc, color: 5814783}]}')
+
+          curl -sS --fail-with-body -X POST -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
