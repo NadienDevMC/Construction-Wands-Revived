@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.0.4 — Minecraft 1.20.1 / Forge and Fabric
+
+### Additions
+
+- **Config screen in the game.** The Config button of the Mods screen now works for the mod. On Forge and on Fabric the mod has its own screen (on Fabric it needs Mod Menu); the server tab of the Forge one is only available inside a world. It edits the
+  numbers and switches of the client config (keys) and of the server config, so you can change for example how many
+  blocks the Destruction core breaks with every wand (the destruction value of each wand, 81 for the Infinity Wand)
+  without editing any file. The lists of blocks are still edited in the config file.
+
+## 4.0.4 — Minecraft 1.20.1 / Forge y Fabric (Español)
+
+### Anadido
+
+- **Pantalla de configuracion dentro del juego.** El boton Config de la pantalla de Mods ahora funciona para el mod.
+  En Forge y en Fabric el mod tiene su propia pantalla (en Fabric hace falta Mod Menu); la pestana de servidor de la de Forge solo esta disponible dentro de un mundo. Edita los numeros y las casillas de la config del cliente (teclas) y de la del servidor, asi que se puede
+  cambiar por ejemplo cuantos bloques rompe el nucleo de Destruccion con cada varita (el valor destruction de cada
+  varita, 81 en la Varita Infinita) sin editar ningun archivo. Las listas de bloques se siguen editando en el archivo de
+  config.
+
 ## 4.0.3 — Minecraft 1.20.1 / Forge and Fabric
 
 ### Fixes

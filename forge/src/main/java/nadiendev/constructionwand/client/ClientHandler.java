@@ -2,7 +2,9 @@ package nadiendev.constructionwand.client;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,6 +21,10 @@ public class ClientHandler
     @SubscribeEvent
     public static void onClientSetup(final FMLClientSetupEvent event) {
         ConstructionWand.instance.renderBlockPreview = new RenderBlockPreview();
+
+        // Config button of the Mods screen
+        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new ScreenConfig(parent)));
 
         // ItemProperties#register and MenuScreens#register are not thread-safe, so they have to run in enqueueWork
         event.enqueueWork(SelectWandCore::register);

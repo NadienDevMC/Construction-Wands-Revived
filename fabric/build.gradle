@@ -51,6 +51,9 @@ dependencies {
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'org.jetbrains:annotations:24.1.0'
 
+    //mod menu (compile-only: the config button of the Mods screen is optional)
+    modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
+
     // Recipe viewers (compile-only, so the dev environment is not tied to their own dependencies)
     //jei
     modCompileOnly "mezz.jei:jei-${mcversion}-common-api:${jei_version}"
