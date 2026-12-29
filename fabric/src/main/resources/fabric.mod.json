@@ -21,6 +21,7 @@
         "client": [
             "nadiendev.constructionwand.ConstructionWandFabricClient"
         ],
+        "modmenu": ["nadiendev.constructionwand.integrations.modmenu.ConstructionWandModMenu"],
         "rei_client": ["nadiendev.constructionwand.integrations.rei.ConstructionWandReiPlugin"]
     },
     "mixins": [
