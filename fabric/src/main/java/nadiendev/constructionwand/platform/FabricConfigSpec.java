@@ -22,27 +22,52 @@ import java.util.function.Predicate;
 public final class FabricConfigSpec {
 
     /** One option of the config. */
-    record Entry(String section, String key, List<String> comment, Object defaultValue, Predicate<Object> validator) {
-        String id() {
+    public record Entry(String section, String key, List<String> comment, Object defaultValue, Predicate<Object> validator) {
+        public String id() {
             return section.isEmpty() ? key : section + "." + key;
         }
     }
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final Map<String, Object> values = new LinkedHashMap<>();
+    private Path file;
 
     void define(Entry entry) {
         entries.put(entry.id(), entry);
     }
 
+    /** Every option, in the order they were defined (used by the config screen of Mod Menu). */
+    public java.util.Collection<Entry> entries() {
+        return java.util.Collections.unmodifiableCollection(entries.values());
+    }
+
     /** Current value of an option; the default until the file has been loaded. */
-    Object get(String id) {
+    public Object get(String id) {
         Object value = values.get(id);
         return value != null ? value : entries.get(id).defaultValue();
     }
 
+    /** Changes an option when the value is valid; returns false (and changes nothing) otherwise. Call {@link #save()} after. */
+    public boolean set(String id, Object value) {
+        Entry entry = entries.get(id);
+        if (entry == null || value == null || !entry.validator().test(value)) return false;
+        values.put(id, value);
+        return true;
+    }
+
+    /** Writes the config file with the current values. */
+    public void save() {
+        if (file == null) return;
+        try {
+            Files.write(file, render(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            ConstructionWand.LOGGER.warn("Could not write config " + file.getFileName() + ": " + e.getMessage());
+        }
+    }
+
     /** Reads the file (when it exists), replaces invalid values with their defaults and writes the file back. */
     public void load(Path file) {
+        this.file = file;
         Map<String, Object> parsed = new LinkedHashMap<>();
         if (Files.exists(file)) {
             try {
