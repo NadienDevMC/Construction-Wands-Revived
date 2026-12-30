@@ -18,6 +18,12 @@
       "predicate": {
         "constructionwand:wand_core": 3.0
       }
+    },
+    {
+      "model": "constructionwand:item/iron_wand_core_blueprint",
+      "predicate": {
+        "constructionwand:wand_core": 4.0
+      }
     }
   ],
   "textures": {

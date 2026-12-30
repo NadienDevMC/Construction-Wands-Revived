@@ -39,8 +39,8 @@ public class ItemModelGenerator extends ItemModelProvider
         return ConstructionWand.MODNAME + " item models";
     }
 
-    private static final String[] CORES = {"core_angel", "core_destruction", "core_exchange"};
-    private static final String[] CORE_OVERLAYS = {"overlay_angel", "overlay_destruction", "overlay_exchange"};
+    private static final String[] CORES = {"core_angel", "core_destruction", "core_exchange", "core_blueprint"};
+    private static final String[] CORE_OVERLAYS = {"overlay_angel", "overlay_destruction", "overlay_exchange", "overlay_blueprint"};
 
     private static void generateWandModel(ItemModelGenerator generator, String name) {
         // Sub-models: the wand with the overlay of its core
@@ -49,7 +49,7 @@ public class ItemModelGenerator extends ItemModelProvider
                     .texture("layer0", generator.modLoc("item/" + name))
                     .texture("layer1", generator.modLoc("item/" + CORE_OVERLAYS[i]));
         }
-        // Base model with overrides per wand_core value: 1-3 the core
+        // Base model with overrides per wand_core value: 1-4 the core
         ItemModelBuilder base = generator.withExistingParent(name, "item/handheld")
                 .texture("layer0", generator.modLoc("item/" + name));
         for(int i = 0; i < CORES.length; i++) {

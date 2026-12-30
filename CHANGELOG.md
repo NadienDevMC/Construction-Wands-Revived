@@ -1,5 +1,43 @@
 # Changelog
 
+## 4.0.16 — Minecraft 1.21.1 / NeoForge and Fabric
+
+### Additions
+
+- **Blueprint core.** Right click two corners to build a line, wall, floor, box, solid cube, circle or ring.
+- **Redo** (J) for placements. Undo now keeps 20 actions by default, up to 100 (server config).
+- **More block sources:** the Ender Chest, a container bound to the wand (sneak + right click), and containers stored inside other containers.
+- **Blocks per click** with the mode key + scroll, an on-screen counter, a core wheel (hold R) and configurable preview colours (red when blocks are missing).
+- **Block tags** `constructionwand:denied` and `constructionwand:no_dismantle` for datapacks.
+- **Mod support (NeoForge):** Beyond Dimensions, Occultism, ProjectE, L2 Backpacks, Tom's Simple Storage and Sable.
+
+### Fixes
+
+- Bundles are now read as a block source.
+
+### Credits
+
+- The container handlers for Beyond Dimensions, Occultism, ProjectE, L2 Backpacks and Tom's Simple Storage are inspired by those of **Polaris_Light** ([ConstructionWand-KOTS](https://github.com/GLDYM/ConstructionWand-KOTS), MIT). Thank you!
+
+## 4.0.16 — Minecraft 1.21.1 / NeoForge y Fabric (Español)
+
+### Anadido
+
+- **Nucleo de planos.** Haz clic derecho en dos esquinas para construir una linea, pared, suelo, caja, cubo macizo, circulo o anillo.
+- **Rehacer** (J) las colocaciones. Deshacer guarda ahora 20 acciones por defecto, hasta 100 (config del servidor).
+- **Mas fuentes de bloques:** el Cofre del Ender, un contenedor vinculado a la varita (agacharse + clic derecho) y contenedores guardados dentro de otros.
+- **Bloques por clic** con la tecla de modo + rueda, un contador en pantalla, una rueda de nucleos (mantener R) y colores de vista previa configurables (rojo si faltan bloques).
+- **Etiquetas de bloques** `constructionwand:denied` y `constructionwand:no_dismantle` para datapacks.
+- **Mods compatibles (NeoForge):** Beyond Dimensions, Occultism, ProjectE, L2 Backpacks, Tom's Simple Storage y Sable.
+
+### Arreglos
+
+- Los bundles ahora se leen como fuente de bloques.
+
+### Creditos
+
+- Los handlers de contenedores de Beyond Dimensions, Occultism, ProjectE, L2 Backpacks y Tom's Simple Storage estan inspirados en los de **Polaris_Light** ([ConstructionWand-KOTS](https://github.com/GLDYM/ConstructionWand-KOTS), MIT). ¡Gracias!
+
 ## 4.0.15 — Minecraft 1.21.1 / NeoForge and Fabric
 
 ### Additions

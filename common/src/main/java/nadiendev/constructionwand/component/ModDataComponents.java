@@ -1,6 +1,7 @@
 package nadiendev.constructionwand.component;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,6 +47,12 @@ public class ModDataComponents
                     .networkSynchronized(ByteBufCodecs.BOOL)
                     .build());
 
+    public static final Supplier<DataComponentType<WandOptions.SHAPE>> SHAPE = DATA_COMPONENT_TYPES.register("shape", () ->
+            DataComponentType.<WandOptions.SHAPE>builder()
+                    .persistent(WandOptions.SHAPE.CODEC)
+                    .networkSynchronized(WandOptions.SHAPE.STREAM_CODEC)
+                    .build());
+
     public static final Supplier<DataComponentType<CompoundTag>> CORES = DATA_COMPONENT_TYPES.register("cores", () ->
             DataComponentType.<CompoundTag>builder()
                     .persistent(CompoundTag.CODEC)
@@ -71,6 +78,19 @@ public class ModDataComponents
                             .persistent(CompoundTag.CODEC)
                             .networkSynchronized(ByteBufCodecs.COMPOUND_TAG)
                             .build());
+
+    public static final Supplier<DataComponentType<GlobalPos>> BOUND_CHEST = DATA_COMPONENT_TYPES.register("bound_chest", () ->
+            DataComponentType.<GlobalPos>builder()
+                    .persistent(GlobalPos.CODEC)
+                    .networkSynchronized(GlobalPos.STREAM_CODEC)
+                    .build());
+
+    /** Blocks per click chosen by the player; 0 means the maximum of the wand. */
+    public static final Supplier<DataComponentType<Integer>> BLOCK_LIMIT = DATA_COMPONENT_TYPES.register("block_limit", () ->
+            DataComponentType.<Integer>builder()
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+                    .build());
 
     public static void init() {
     }

@@ -3,6 +3,7 @@ package nadiendev.constructionwand;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import nadiendev.constructionwand.basics.ConfigClient;
 import nadiendev.constructionwand.basics.ConfigServer;
+import nadiendev.constructionwand.compat.SubLevels;
 import nadiendev.constructionwand.containers.ContainerRegistrar;
 import nadiendev.constructionwand.network.ModMessages;
 import nadiendev.constructionwand.platform.NeoPayloadContext;
@@ -44,6 +46,18 @@ public class ConstructionWandNeoForge {
     private void commonSetup(final FMLCommonSetupEvent event) {
         ConstructionWand.commonSetup();
         ContainerRegistrar.register();
+        registerSable();
+    }
+
+    private static void registerSable() {
+        try {
+            if (ModList.get().isLoaded("sable")) {
+                SubLevels.setResolver(new nadiendev.constructionwand.integrations.sable.SableSubLevels());
+                ConstructionWand.LOGGER.info("Sable integration added");
+            }
+        } catch (Exception | LinkageError e) {
+            ConstructionWand.LOGGER.warn("Could not load Sable integration: " + e);
+        }
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {

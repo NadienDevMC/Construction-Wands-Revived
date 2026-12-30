@@ -66,6 +66,13 @@ sourceSets.main {
 repositories {
     mavenCentral()
     maven {
+        name = "RyanHCode"
+        url = "https://maven.ryanhcode.dev/releases"
+        content {
+            includeGroup "dev.ryanhcode.sable-companion"
+        }
+    }
+    maven {
         url = 'https://maven.creeperhost.net'
         content {
             includeGroup("com.refinedmods.refinedstorage")
@@ -143,6 +150,27 @@ dependencies {
 
     //sophisticated core
     implementation "curse.maven:sophisticated-core-618298:${sophisticatedcore_version}"
+
+    //l2 backpack
+    compileOnly("curse.maven:l2-backpack-620229:${l2backpack_file_id}") { transitive = false }
+
+    //l2 library
+    compileOnly("curse.maven:l2library-620203:${l2library_file_id}") { transitive = false }
+
+    //beyond dimensions
+    compileOnly("curse.maven:beyond-dimensions-1222890:${beyonddimensions_file_id}") { transitive = false }
+
+    //occultism
+    compileOnly("curse.maven:occultism-361026:${occultism_file_id}") { transitive = false }
+
+    //projecte
+    compileOnly("curse.maven:projecte-226410:${projecte_file_id}") { transitive = false }
+
+    //toms storage
+    compileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
+
+    //sable (only the API it carries inside is used)
+    compileOnly("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:${sable_companion_version}") { transitive = false }
 
     // Curios API
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"

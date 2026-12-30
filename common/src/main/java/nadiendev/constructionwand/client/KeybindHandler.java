@@ -30,6 +30,12 @@ public class KeybindHandler {
             getCategory("constructionwand")
     );
 
+    public static final KeyMapping KEY_WAND_REDO = new KeyMapping(
+            getKey("wand_redo"),
+            GLFW.GLFW_KEY_J,
+            getCategory("constructionwand")
+    );
+
     /**
      * Selecciona el bloque apuntado como reemplazo del Exchange core.
      * Numpad 7 por defecto (evita el conflicto de Shift+Click con el GUI de la vara).
@@ -37,6 +43,13 @@ public class KeybindHandler {
     public static final KeyMapping KEY_EXCHANGE_SELECT = new KeyMapping(
             getKey("exchange_select"),
             KEY_KP_7,
+            getCategory("constructionwand")
+    );
+
+    /** Held down to open the radial core selector of the wand. */
+    public static final KeyMapping KEY_WHEEL = new KeyMapping(
+            getKey("wheel"),
+            GLFW.GLFW_KEY_R,
             getCategory("constructionwand")
     );
 
@@ -64,11 +77,25 @@ public class KeybindHandler {
             }
         }
 
+        // Rueda de nucleos mientras se mantiene la tecla (R)
+        if (KEY_WHEEL.consumeClick() && Minecraft.getInstance().screen == null) {
+            ItemStack wand = nadiendev.constructionwand.basics.WandUtil.holdingWand(player);
+            if (wand != null) Minecraft.getInstance().setScreen(new ScreenCoreWheel(wand));
+        }
+
         // Undo de varita con tecla K
         if (KEY_WAND_UNDO.consumeClick()) {
             if (nadiendev.constructionwand.basics.WandUtil.holdingWand(player) != null) {
                 nadiendev.constructionwand.network.ModMessages.sendToServer(
                         new nadiendev.constructionwand.network.PacketWandUndo());
+            }
+        }
+
+        // Rehacer lo deshecho con la tecla J
+        if (KEY_WAND_REDO.consumeClick()) {
+            if (nadiendev.constructionwand.basics.WandUtil.holdingWand(player) != null) {
+                nadiendev.constructionwand.network.ModMessages.sendToServer(
+                        new nadiendev.constructionwand.network.PacketWandRedo());
             }
         }
 
