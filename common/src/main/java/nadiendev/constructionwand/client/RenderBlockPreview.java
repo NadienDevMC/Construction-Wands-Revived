@@ -1,26 +1,29 @@
 package nadiendev.constructionwand.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.Camera;
+import nadiendev.constructionwand.basics.ConfigClient;
 import nadiendev.constructionwand.basics.WandUtil;
 import nadiendev.constructionwand.items.wand.ItemWand;
 import nadiendev.constructionwand.wand.WandJob;
+import nadiendev.constructionwand.wand.action.ActionBlueprint;
 
 import java.util.Set;
 
 public class RenderBlockPreview
 {
     private WandJob wandJob;
+    /** State of the Blueprint core the cached job was made with. */
+    private int blueprintKey;
     /** Whether the last call replaced the vanilla outline; the outline is drawn in two passes since 1.21.9. */
     public boolean blockOutlineHandled;
     public Set<BlockPos> undoBlocks;
@@ -42,7 +45,7 @@ public class RenderBlockPreview
         Entity entity = camera.entity();
         if(!(entity instanceof Player player)) return false;
         Set<BlockPos> blocks;
-        float colorR = 0, colorG = 0, colorB = 0;
+        int color = ConfigClient.PREVIEW_COLOR.get();
 
         ItemStack wand = WandUtil.holdingWand(player);
         if(wand == null) return false;
@@ -51,25 +54,35 @@ public class RenderBlockPreview
             // Use cached wandJob for previews of the same target pos/dir
             // Exception: always update if blockCount < 2 to prevent 1-block previews when block updates
             // from the last placement are lagging
+            int key = ActionBlueprint.previewKey(player, wand);
             if(wandJob == null || !compareRTR(wandJob.rayTraceResult, rtr) || !(wandJob.wand.equals(wand))
-                || wandJob.blockCount() < 2) {
+                || wandJob.blockCount() < 2 || key != blueprintKey) {
+                blueprintKey = key;
                 wandJob = ItemWand.getWandJob(player, player.level(), rtr, wand);
             }
             blocks = wandJob.getBlockPositions();
+            if(wandJob.isMissingBlocks()) {
+                color = ConfigClient.MISSING_COLOR.get();
+                // Not a single block can be placed: mark the targeted block so the player still gets the warning
+                if(blocks.isEmpty()) blocks = Set.of(rtr.getBlockPos());
+            }
         }
         else {
             blocks = undoBlocks;
-            colorG = 1;
+            color = ConfigClient.UNDO_COLOR.get();
         }
 
         if(blocks == null || blocks.isEmpty()) return false;
+
+        float colorR = (color >> 16 & 0xFF) / 255F;
+        float colorG = (color >> 8 & 0xFF) / 255F;
+        float colorB = (color & 0xFF) / 255F;
 
         double d0 = camera.position().x();
         double d1 = camera.position().y();
         double d2 = camera.position().z();
 
         for(BlockPos block : blocks) {
-            AABB aabb = new AABB(block).move(-d0, -d1, -d2);
             ms.pushPose();
             ms.translate(block.getX() - d0, block.getY() - d1, block.getZ() - d2);
             buffer.submitShapeOutline(ms, net.minecraft.world.phys.shapes.Shapes.block(),

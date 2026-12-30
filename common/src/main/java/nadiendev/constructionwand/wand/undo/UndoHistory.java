@@ -1,6 +1,7 @@
 package nadiendev.constructionwand.wand.undo;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -9,7 +10,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import nadiendev.constructionwand.basics.ConfigServer;
+import nadiendev.constructionwand.basics.option.WandOptions;
+import nadiendev.constructionwand.items.wand.ItemWand;
+import nadiendev.constructionwand.wand.WandJob;
+import nadiendev.constructionwand.wand.supplier.SupplierInventory;
 import nadiendev.constructionwand.network.ModMessages;
 import nadiendev.constructionwand.network.PacketUndoBlocks;
 
@@ -29,10 +35,13 @@ public class UndoHistory
         return history.computeIfAbsent(player.getUUID(), k -> new PlayerEntry());
     }
 
-    public void add(Player player, Level world, List<ISnapshot> placeSnapshots) {
-        LinkedList<HistoryEntry> list = getEntryFromPlayer(player).entries;
-        list.add(new HistoryEntry(placeSnapshots, world));
+    public void add(Player player, Level world, List<ISnapshot> placeSnapshots, BlockHitResult hit) {
+        PlayerEntry playerEntry = getEntryFromPlayer(player);
+        LinkedList<HistoryEntry> list = playerEntry.entries;
+        list.add(new HistoryEntry(placeSnapshots, world, hit));
         while(list.size() > ConfigServer.UNDO_HISTORY.get()) list.removeFirst();
+        // A new action starts a new line of history: what was undone can no longer be redone
+        playerEntry.redoEntries.clear();
     }
 
     public void removePlayer(Player player) {
@@ -81,10 +90,58 @@ public class UndoHistory
 
         if (entry.undo(player)) {
             historyEntries.remove(entry);
+            playerEntry.pushRedo(entry);
             updateClient(player, playerEntry.undoActive);
             return true;
         }
         return false;
+    }
+
+    /**
+     * Rehace la última operación deshecha. Solo las operaciones de colocación se pueden rehacer: cada bloque se
+     * vuelve a colocar y su objeto se toma otra vez del inventario, así que no se puede usar para duplicar.
+     */
+    public boolean redoLast(Player player, Level world, ItemStack wand) {
+        PlayerEntry playerEntry = getEntryFromPlayer(player);
+        if(playerEntry.redoEntries.isEmpty()) return false;
+
+        HistoryEntry entry = playerEntry.redoEntries.getLast();
+        if(!entry.world.equals(world)) return false;
+        playerEntry.redoEntries.removeLast();
+
+        if(!entry.canRedo()) return false;
+
+        ArrayList<ISnapshot> executed = new ArrayList<>();
+        WandOptions options = new WandOptions(wand);
+        SupplierInventory supplier = new SupplierInventory(player, options);
+        supplier.getSupply(null);
+
+        for(ISnapshot snapshot : entry.placeSnapshots) {
+            if(wand.isEmpty() || ((ItemWand) wand.getItem()).remainingDurability(wand) == 0) break;
+            if(!snapshot.execute(world, player, entry.hit)) continue;
+
+            if(player.isCreative()) {
+                executed.add(snapshot);
+            }
+            else if(supplier.takeItemStack(snapshot.getRequiredItems()) == 0) {
+                executed.add(snapshot);
+                WandJob.payBlock(player, wand);
+            }
+            else {
+                snapshot.forceRestore(world);
+            }
+        }
+        if(executed.isEmpty()) return false;
+
+        // The redone blocks are the newest operation again, so they can be undone once more
+        LinkedList<HistoryEntry> list = playerEntry.entries;
+        list.add(new HistoryEntry(executed, world, entry.hit));
+        while(list.size() > ConfigServer.UNDO_HISTORY.get()) list.removeFirst();
+
+        SoundEvent sound = SoundEvents.CHORUS_FRUIT_TELEPORT;
+        world.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 1.0F, 1.2F);
+        updateClient(player, playerEntry.undoActive);
+        return true;
     }
 
     public boolean undo(Player player, Level world, BlockPos pos) {
@@ -102,6 +159,7 @@ public class UndoHistory
 
         if(entry.undo(player)) {
             historyEntries.remove(entry);
+            playerEntry.pushRedo(entry);
             updateClient(player, true);
             return true;
         }
@@ -122,12 +180,30 @@ public class UndoHistory
         getEntryFromPlayer(player).exchangeSelection = item;
     }
 
+    /** First corner chosen with the Blueprint core, kept until the shape is built or the player leaves. */
+    @Nullable
+    public GlobalPos getBlueprintCorner(Player player) {
+        return getEntryFromPlayer(player).blueprintCorner;
+    }
+
+    public void setBlueprintCorner(Player player, @Nullable GlobalPos corner) {
+        getEntryFromPlayer(player).blueprintCorner = corner;
+    }
+
     private static class PlayerEntry
     {
         public final LinkedList<HistoryEntry> entries;
+        public final LinkedList<HistoryEntry> redoEntries = new LinkedList<>();
         public boolean undoActive;
         @Nullable
         public BlockItem exchangeSelection;
+        @Nullable
+        public GlobalPos blueprintCorner;
+
+        public void pushRedo(HistoryEntry entry) {
+            redoEntries.add(entry);
+            while(redoEntries.size() > ConfigServer.UNDO_HISTORY.get()) redoEntries.removeFirst();
+        }
 
         public PlayerEntry() {
             entries = new LinkedList<>();
@@ -140,10 +216,19 @@ public class UndoHistory
     {
         public final List<ISnapshot> placeSnapshots;
         public final Level world;
+        public final BlockHitResult hit;
 
-        public HistoryEntry(List<ISnapshot> placeSnapshots, Level world) {
+        public HistoryEntry(List<ISnapshot> placeSnapshots, Level world, BlockHitResult hit) {
             this.placeSnapshots = placeSnapshots;
             this.world = world;
+            this.hit = hit;
+        }
+
+        public boolean canRedo() {
+            for(ISnapshot snapshot : placeSnapshots) {
+                if(!(snapshot instanceof PlaceSnapshot)) return false;
+            }
+            return !placeSnapshots.isEmpty();
         }
 
         public Set<BlockPos> getBlockPositions() {

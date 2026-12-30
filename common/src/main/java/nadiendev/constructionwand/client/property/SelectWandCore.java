@@ -3,6 +3,7 @@ package nadiendev.constructionwand.client.property;
 import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.basics.option.WandOptions;
 import nadiendev.constructionwand.items.core.ItemCoreAngel;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
 import nadiendev.constructionwand.items.core.ItemCoreDestruction;
 import nadiendev.constructionwand.items.core.ItemCoreExchange;
 import nadiendev.constructionwand.items.wand.ItemWand;
@@ -37,6 +38,7 @@ public class SelectWandCore implements SelectItemModelProperty<String>
         if (core instanceof ItemCoreAngel) return "core_angel";
         if (core instanceof ItemCoreDestruction) return "core_destruction";
         if (core instanceof ItemCoreExchange) return "core_exchange";
+        if (core instanceof ItemCoreBlueprint) return "core_blueprint";
         return null;
     }
 

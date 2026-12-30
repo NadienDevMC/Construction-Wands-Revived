@@ -22,6 +22,8 @@ import nadiendev.constructionwand.api.IWandSupplier;
 import nadiendev.constructionwand.basics.ConfigServer;
 import nadiendev.constructionwand.basics.ModStats;
 import nadiendev.constructionwand.basics.option.WandOptions;
+import nadiendev.constructionwand.component.ModDataComponents;
+import nadiendev.constructionwand.wand.action.ActionAngel;
 import nadiendev.constructionwand.items.ModItems;
 import nadiendev.constructionwand.items.wand.ItemWand;
 import nadiendev.constructionwand.wand.supplier.SupplierInventory;
@@ -84,6 +86,10 @@ public class WandJob
         if(player.isCreative() && wandItem == ModItems.WAND_INFINITY.get()) limit = ConfigServer.LIMIT_CREATIVE.get();
         else limit = Math.min(wandItem.remainingDurability(wand), wandAction.getLimit(wand));
 
+        // Blocks per click chosen by the player. The limit of the Angel core is its reach, not an amount of blocks.
+        int chosen = wand.getOrDefault(ModDataComponents.BLOCK_LIMIT.get(), 0);
+        if(chosen > 0 && !(wandAction instanceof ActionAngel)) limit = Math.min(limit, chosen);
+
         if(rayTraceResult.getType() == HitResult.Type.BLOCK)
             placeSnapshots = wandAction.getSnapshots(world, player, rayTraceResult, wand, options, wandSupplier, limit);
         else
@@ -98,6 +104,11 @@ public class WandJob
         return placeSnapshots.size();
     }
 
+    /** Whether the player does not carry enough blocks to fill everything the wand could. */
+    public boolean isMissingBlocks() {
+        return wandSupplier.ranOutOfBlocks();
+    }
+
     public boolean doIt() {
         ArrayList<ISnapshot> executed = new ArrayList<>();
 
@@ -110,8 +121,7 @@ public class WandJob
                     // If the item cant be taken, undo the placement
                     if(wandSupplier.takeItemStack(snapshot.getRequiredItems()) == 0) {
                         executed.add(snapshot);
-                        if(WandEnergy.isInstalled(wand)) WandEnergy.spendBlock(wand);
-                        else wand.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                        payBlock(player, wand);
                     }
                     else {
                         ConstructionWand.LOGGER.info("Item could not be taken. Remove block: {}",
@@ -132,12 +142,18 @@ public class WandJob
             world.playSound(null, player.blockPosition(), sound.getPlaceSound(), SoundSource.BLOCKS, sound.volume, sound.pitch);
 
             // Add to job history for undo
-            ConstructionWand.instance.undoHistory.add(player, world, placeSnapshots);
+            ConstructionWand.instance.undoHistory.add(player, world, placeSnapshots, rayTraceResult);
         }
 
         return !placeSnapshots.isEmpty();
     }
 
+
+    /** Cuesta de la varita un bloque colocado: energía si tiene la mejora, si no durabilidad. */
+    public static void payBlock(Player player, ItemStack wand) {
+        if(WandEnergy.isInstalled(wand)) WandEnergy.spendBlock(wand);
+        else wand.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+    }
 
     private void refreshModelDataOnClients() {
         if(!(world instanceof ServerLevel serverLevel)) return;

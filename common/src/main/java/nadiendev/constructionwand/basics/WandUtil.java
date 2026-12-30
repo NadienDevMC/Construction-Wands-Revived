@@ -25,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import nadiendev.constructionwand.compat.SubLevels;
 import nadiendev.constructionwand.platform.Services;
 import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.containers.ContainerManager;
@@ -225,13 +226,16 @@ public class WandUtil
         if(!world.mayInteract(player, pos)) return false;
 
         if(ConfigServer.MAX_RANGE.get() > 0 &&
-                WandUtil.blockDistance(player.blockPosition(), pos) > ConfigServer.MAX_RANGE.get()) return false;
+                WandUtil.blockDistance(SubLevels.toWorld(world, player.blockPosition()),
+                        SubLevels.toWorld(world, pos)) > ConfigServer.MAX_RANGE.get()) return false;
 
         return true;
     }
 
     public static boolean isPositionPlaceable(Level world, Player player, BlockPos pos, boolean replace) {
         if(!isPositionModifiable(world, player, pos)) return false;
+
+        if(world.getBlockState(pos).is(ModTags.DENIED)) return false;
 
         if(world.isEmptyBlock(pos)) return true;
 
@@ -243,6 +247,9 @@ public class WandUtil
 
     public static boolean isBlockRemovable(Level world, Player player, BlockPos pos) {
         if(!isPositionModifiable(world, player, pos)) return false;
+
+        BlockState removing = world.getBlockState(pos);
+        if(removing.is(ModTags.DENIED) || removing.is(ModTags.NO_DISMANTLE)) return false;
 
         if(!player.isCreative()) {
             return !(world.getBlockState(pos).getDestroySpeed(world, pos) <= -1) && world.getBlockEntity(pos) == null;

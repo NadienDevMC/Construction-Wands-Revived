@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.items.containeritems.ItemVoidSack;
 import nadiendev.constructionwand.items.core.ItemCoreAngel;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
 import nadiendev.constructionwand.items.core.ItemCoreDestruction;
 import nadiendev.constructionwand.items.core.ItemCoreExchange;
 import nadiendev.constructionwand.items.upgrade.ItemEnergyUpgrade;
@@ -43,6 +44,7 @@ public class ModItems
     public static final RegistryObject<Item> CORE_ANGEL       = item("core_angel", props -> new ItemCoreAngel(props.stacksTo(1)));
     public static final RegistryObject<Item> CORE_DESTRUCTION = item("core_destruction", props -> new ItemCoreDestruction(props.stacksTo(1)));
     public static final RegistryObject<Item> CORE_EXCHANGE    = item("core_exchange", props -> new ItemCoreExchange(props.stacksTo(1)));
+    public static final RegistryObject<Item> CORE_BLUEPRINT   = item("core_blueprint", props -> new ItemCoreBlueprint(props.stacksTo(1)));
 
     public static final RegistryObject<Item> ENERGY_UPGRADE = item("energy_upgrade", props -> new ItemEnergyUpgrade(props.stacksTo(1)));
 
@@ -55,7 +57,7 @@ public class ModItems
 
     @SuppressWarnings("unchecked")
     public static final RegistryObject<Item>[] CORES = new RegistryObject[]{
-            CORE_ANGEL, CORE_DESTRUCTION, CORE_EXCHANGE};
+            CORE_ANGEL, CORE_DESTRUCTION, CORE_EXCHANGE, CORE_BLUEPRINT};
 
     @SuppressWarnings("unchecked")
     public static final RegistryObject<Item>[] CONTAINERITEMS = new RegistryObject[]{
