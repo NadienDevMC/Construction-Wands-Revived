@@ -4,6 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import nadiendev.constructionwand.client.WandHud;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -32,7 +34,9 @@ public class ConstructionWandFabricClient implements ClientModInitializer {
 
         KeyMappingHelper.registerKeyMapping(KeybindHandler.KEY_VOID_SACK_TOGGLE);
         KeyMappingHelper.registerKeyMapping(KeybindHandler.KEY_WAND_UNDO);
+        KeyMappingHelper.registerKeyMapping(KeybindHandler.KEY_WAND_REDO);
         KeyMappingHelper.registerKeyMapping(KeybindHandler.KEY_EXCHANGE_SELECT);
+        KeyMappingHelper.registerKeyMapping(KeybindHandler.KEY_WHEEL);
 
         MenuScreens.register(ModMenuTypes.VOID_SACK.get(), ScreenVoidSack::new);
 
@@ -41,6 +45,9 @@ public class ConstructionWandFabricClient implements ClientModInitializer {
             KeybindHandler.onKey();
             ClientRefresh.onClientTick();
         });
+
+        HudElementRegistry.addLast(ConstructionWand.loc("wand_hud"),
+                (graphics, tickCounter) -> WandHud.render(graphics));
 
         // Sneak+(OPT)+Right click wand to open the GUI
         UseItemCallback.EVENT.register((player, level, hand) -> {

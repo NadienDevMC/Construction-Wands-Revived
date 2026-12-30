@@ -27,4 +27,9 @@ public interface IWandSupplier
      * Consumes an item stack if the placement was successful
      */
     int takeItemStack(ItemStack stack);
+
+    /** True when a position could not be filled because the player ran out of blocks. */
+    default boolean ranOutOfBlocks() {
+        return false;
+    }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "#c:glass_panes",
+    "O": "minecraft:compass",
+    "X": "minecraft:amethyst_shard"
+  },
+  "pattern": [
+    " #X",
+    "#O#",
+    "X# "
+  ],
+  "result": {
+    "id": "constructionwand:core_blueprint"
+  }
+}
