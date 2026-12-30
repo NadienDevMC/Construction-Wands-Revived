@@ -20,7 +20,10 @@ import nadiendev.constructionwand.api.IWandCore;
 import nadiendev.constructionwand.basics.WandUtil;
 import nadiendev.constructionwand.basics.option.IOption;
 import nadiendev.constructionwand.basics.option.WandOptions;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
+import nadiendev.constructionwand.wand.action.ActionBlueprint;
 import nadiendev.constructionwand.wand.WandJob;
+import nadiendev.constructionwand.wand.supplier.RemoteSources;
 import nadiendev.constructionwand.wand.WandEnergy;
 
 import javax.annotation.Nonnull;
@@ -47,9 +50,23 @@ public abstract class ItemWand extends Item
         if(player.isCrouching() && ConstructionWand.instance.undoHistory.isUndoActive(player)) {
             return ConstructionWand.instance.undoHistory.undo(player, world, context.getClickedPos()) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
+        else if(player.isCrouching() && RemoteSources.isBindable(world, context.getClickedPos())) {
+            // Sneak+Right click a container: bind it as a block source, or unbind it
+            return RemoteSources.toggleBinding(world, player, stack, context.getClickedPos()) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+        }
         else {
-            WandJob job = getWandJob(player, world, new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), false), stack);
-            return job.doIt() ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+            BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), false);
+            boolean blueprint = new WandOptions(stack).cores.get() instanceof ItemCoreBlueprint;
+            // Blueprint core: the first click only stores a corner
+            if(blueprint && ActionBlueprint.getCorner(player) == null) {
+                ActionBlueprint.selectCorner(world, player, hit);
+                return InteractionResult.SUCCESS;
+            }
+
+            WandJob job = getWandJob(player, world, hit, stack);
+            if(!job.doIt()) return InteractionResult.FAIL;
+            if(blueprint) ActionBlueprint.setCorner(player, null);
+            return InteractionResult.SUCCESS;
         }
     }
 
@@ -60,6 +77,12 @@ public abstract class ItemWand extends Item
 
         if(!player.isCrouching()) {
             if(world.isClientSide()) return InteractionResult.FAIL;
+
+            // Blueprint core: right click in air forgets the stored corner
+            if(new WandOptions(stack).cores.get() instanceof ItemCoreBlueprint) {
+                ActionBlueprint.clearCorner(player);
+                return InteractionResult.SUCCESS;
+            }
 
             // Right click in air: place angel block
             WandJob job = getWandJob(player, world, BlockHitResult.miss(player.getLookAngle(),
@@ -107,6 +130,8 @@ public abstract class ItemWand extends Item
         if(Screen.hasShiftDown()) {
             for(int i = 1; i < options.allOptions.length; i++) {
                 IOption<?> opt = options.allOptions[i];
+                // The shape only means something to the Blueprint core
+                if(opt == options.shape && !(options.cores.get() instanceof ItemCoreBlueprint)) continue;
                 lines.add(Component.translatable(opt.getKeyTranslation()).withStyle(ChatFormatting.AQUA)
                         .append(Component.translatable(opt.getValueTranslation()).withStyle(ChatFormatting.GRAY))
                 );
