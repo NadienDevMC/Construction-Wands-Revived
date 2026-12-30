@@ -45,7 +45,6 @@ public class ConstructionWandNeoForge {
         ConstructionWand.commonSetup();
         ContainerRegistrar.register();
     }
-
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {
         for (RegistryObject<Item> wand : ModItems.WANDS) {
             event.registerItem(Capabilities.EnergyStorage.ITEM,

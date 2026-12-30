@@ -121,6 +121,9 @@ dependencies {
     //sophisticated core
     compileOnly "curse.maven:sophisticated-core-618298:${sophisticatedcore_version}"
 
+    //toms storage
+    compileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
+
     // Curios API
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
 }
