@@ -7,8 +7,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.api.IContainerHandler;
-import nadiendev.constructionwand.basics.WandUtil;
 import nadiendev.constructionwand.containers.ContainerTrace;
 
 import java.util.List;
@@ -23,41 +23,36 @@ public class HandlerShulkerbox implements IContainerHandler
     }
 
     @Override
+    public boolean isNestable() {
+        return true;
+    }
+
+    @Override
     public int countItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack) {
-        int count = 0;
-        for(ItemStack stack : getItemList(inventoryStack)) {
-            if(WandUtil.stackEquals(stack, itemStack)) count += stack.getCount();
-        }
-        return count;
+        return ConstructionWand.instance.containerManager
+                .countInList(player, trace, itemStack, getItemList(inventoryStack));
     }
 
     @Override
     public int useItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack, int count) {
         NonNullList<ItemStack> itemList = getItemList(inventoryStack);
-        boolean changed = false;
+        int remaining = ConstructionWand.instance.containerManager
+                .useFromList(player, trace, itemStack, itemList, count);
 
-        for(ItemStack stack : itemList) {
-            if(WandUtil.stackEquals(stack, itemStack)) {
-                int toTake = Math.min(count, stack.getCount());
-                stack.shrink(toTake);
-                count -= toTake;
-                changed = true;
-                if(count == 0) break;
-            }
-        }
-        if(changed) {
+        if(remaining < count) {
             setItemList(inventoryStack, itemList);
             player.getInventory().setChanged();
         }
-        return count;
+        return remaining;
     }
 
     private NonNullList<ItemStack> getItemList(ItemStack itemStack) {
         ItemContainerContents contents = itemStack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         List<ItemStack> contentList = contents.stream().toList();
 
-        NonNullList<ItemStack> itemStacks = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
-        for (int i = 0; i < Math.min(contentList.size(), SLOTS); i++) {
+        // Never smaller than what is stored: bigger modded boxes must not lose items on write back
+        NonNullList<ItemStack> itemStacks = NonNullList.withSize(Math.max(SLOTS, contentList.size()), ItemStack.EMPTY);
+        for (int i = 0; i < contentList.size(); i++) {
             itemStacks.set(i, contentList.get(i));
         }
         return itemStacks;
