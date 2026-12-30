@@ -12,6 +12,18 @@ public class ContainerRegistrar
 
     }
 
+    private static void registerTomsStorage() {
+        try {
+            if (ModList.get().isLoaded("toms_storage")) {
+                ConstructionWand.instance.containerManager.register(
+                        new nadiendev.constructionwand.containers.handlers.HandlerAdvWirelessTerminal());
+                ConstructionWand.LOGGER.info("Tom's Simple Storage integration added");
+            }
+        } catch (Exception | LinkageError e) {
+            ConstructionWand.LOGGER.warn("Could not load Tom's Simple Storage integration: " + e);
+        }
+    }
+
     private static void registerBotania() {
         try {
             if (ModList.get().isLoaded("botania")) {

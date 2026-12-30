@@ -55,4 +55,31 @@ public record NeoItemInventory(ResourceHandler<ItemResource> handler, @org.jetbr
             return stack.copyWithCount(stack.getCount() - inserted);
         }
     }
+
+    @Override
+    public boolean canSetStack(int slot, ItemStack stack) {
+        return replace(slot, stack, false);
+    }
+
+    @Override
+    public boolean setStack(int slot, ItemStack stack) {
+        return replace(slot, stack, true);
+    }
+
+    /** Swaps the slot's content in one transaction, committed only if both halves succeed completely. */
+    private boolean replace(int slot, ItemStack stack, boolean commit) {
+        if (slot < 0 || slot >= handler.size() || stack.isEmpty()) return false;
+        ItemResource resource = handler.getResource(slot);
+        int amount = handler.getAmountAsInt(slot);
+        if (resource.isEmpty() || amount <= 0) return false;
+        try (Transaction transaction = Transaction.open(null)) {
+            if (handler.extract(slot, resource, amount, transaction) != amount) return false;
+            if (handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction) != stack.getCount()) return false;
+            if (commit) {
+                transaction.commit();
+                if (onCommit != null) onCommit.run();
+            }
+            return true;
+        }
+    }
 }

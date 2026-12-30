@@ -124,6 +124,9 @@ dependencies {
 
     // Curios API
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+
+    //toms storage
+    compileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
 }
 
 test {
