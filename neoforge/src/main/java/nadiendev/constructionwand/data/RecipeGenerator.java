@@ -85,6 +85,25 @@ public class RecipeGenerator extends RecipeProvider {
                 .pattern("#  ")
                 .unlockedBy("has_item", inventoryTrigger(material.predicate))
                 .save(output);
+
+        // The diagonal above is also the spear recipe, so wands have two more diagonals
+        shaped(RecipeCategory.TOOLS, wand)
+                .define('X', material.ingredient)
+                .define('#', tag(Tags.Items.RODS_WOODEN))
+                .pattern("X  ")
+                .pattern(" # ")
+                .pattern("  #")
+                .unlockedBy("has_item", inventoryTrigger(material.predicate))
+                .save(output, ResourceKey.create(Registries.RECIPE, ConstructionWand.loc(BuiltInRegistries.ITEM.getKey(wand.asItem()).getPath() + "_alt1")));
+
+        shaped(RecipeCategory.TOOLS, wand)
+                .define('X', material.ingredient)
+                .define('#', tag(Tags.Items.RODS_WOODEN))
+                .pattern("#  ")
+                .pattern(" # ")
+                .pattern("  X")
+                .unlockedBy("has_item", inventoryTrigger(material.predicate))
+                .save(output, ResourceKey.create(Registries.RECIPE, ConstructionWand.loc(BuiltInRegistries.ITEM.getKey(wand.asItem()).getPath() + "_alt2")));
     }
 
     private void coreRecipe(ItemLike core, Inp item1, Inp item2) {

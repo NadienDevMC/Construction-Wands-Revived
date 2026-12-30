@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.0.17 — Minecraft 26.2 / NeoForge and Fabric
+
+### Fixes
+
+- Wands could not be crafted because their recipe is the same as the spear recipe. Every wand now has two extra recipes, along the other diagonal.
+
+## 4.0.17 — Minecraft 26.2 / NeoForge y Fabric (Español)
+
+### Correcciones
+
+- Las varitas no se podian fabricar porque su receta es igual a la de la lanza. Cada varita tiene ahora dos recetas extra, en la otra diagonal.
+
 ## 4.0.16 — Minecraft 26.2 / NeoForge and Fabric
 
 ### Additions
