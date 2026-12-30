@@ -102,7 +102,39 @@ public class WandOptions
         }
     }
 
+    /** Shape the Blueprint core builds between its two corners. */
+    public enum SHAPE implements StringRepresentable
+    {
+        LINE(0),
+        WALL(1),
+        FLOOR(2),
+        BOX(3),
+        CUBE(4),
+        CIRCLE(5),
+        RING(6);
+
+        public static final Codec<SHAPE> CODEC = StringRepresentable.fromEnum(SHAPE::values);
+        private static final IntFunction<SHAPE> BY_ID = ByIdMap.continuous(SHAPE::getId, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
+        public static final StreamCodec<ByteBuf, SHAPE> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, SHAPE::getId);
+
+        private final int id;
+
+        SHAPE(int id) {
+            this.id = id;
+        }
+
+        public int getId() {
+            return this.id;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     public final WandUpgradesSelectable<IWandCore> cores;
+    public final OptionEnum<SHAPE> shape;
 
     public final OptionEnum<LOCK> lock;
     public final OptionEnum<DIRECTION> direction;
@@ -124,7 +156,14 @@ public class WandOptions
         match = new OptionEnum<>(wandStack, ModDataComponents.MATCH.get(),"match", MATCH.class, MATCH.SIMILAR);
         random = new OptionBoolean(wandStack, ModDataComponents.RANDOM.get(),"random", false);
 
-        allOptions = new IOption[]{cores, lock, direction, replace, match, random};
+        shape = new OptionEnum<>(wandStack, ModDataComponents.SHAPE.get(),"shape", SHAPE.class, SHAPE.LINE);
+
+        allOptions = new IOption[]{cores, lock, direction, replace, match, random, shape};
+    }
+
+    /** The wand these options belong to. */
+    public ItemStack getWandStack() {
+        return wandStack;
     }
 
     @Nullable

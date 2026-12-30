@@ -101,6 +101,7 @@ public class PlaceSnapshot implements ISnapshot
         // Can block be placed?
         BlockState blockState = item.getBlock().getStateForPlacement(ctx);
         if(blockState == null || !blockState.canSurvive(world, pos)) return null;
+        if(blockState.is(nadiendev.constructionwand.basics.ModTags.DENIED)) return null;
 
         // Forbidden Tile Entity?
         if(!WandUtil.isTEAllowed(blockState)) return null;

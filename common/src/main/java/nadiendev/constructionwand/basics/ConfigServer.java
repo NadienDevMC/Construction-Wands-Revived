@@ -51,6 +51,7 @@ public class ConfigServer
         private final Supplier<Integer> angel;
         private final Supplier<Integer> destruction;
         private final Supplier<Integer> exchange;
+        private Supplier<Integer> blueprint;
         private final Supplier<Boolean> upgradeable;
 
         private WandProperties(Supplier<Integer> durability, Supplier<Integer> limit,
@@ -82,6 +83,8 @@ public class ConfigServer
             destruction = builder.defineInRange("destruction", defDestruction, 0, Integer.MAX_VALUE);
             builder.comment("Wand exchange block limit (0 to disable exchange core)");
             exchange = builder.defineInRange("exchange", defExchange, 0, Integer.MAX_VALUE);
+            builder.comment("Wand blueprint block limit (0 to disable blueprint core)");
+            blueprint = builder.defineInRange("blueprint", defLimit, 0, Integer.MAX_VALUE);
             builder.comment("Allow wand upgrading by putting the wand together with a wand core in a crafting grid.");
             upgradeable = builder.define("upgradeable", defUpgradeable);
             builder.pop();
@@ -107,6 +110,10 @@ public class ConfigServer
 
         public int getExchange() {
             return exchange == null ? 0 : exchange.get();
+        }
+
+        public int getBlueprint() {
+            return blueprint == null ? 0 : blueprint.get();
         }
 
         public boolean isUpgradeable() {
@@ -142,7 +149,7 @@ public class ConfigServer
         builder.comment("Maximum placement range (0: unlimited). Affects all wands and is meant for lag prevention, not game balancing.");
         MAX_RANGE = builder.defineInRange("MaxRange", 100, 0, Integer.MAX_VALUE);
         builder.comment("Number of operations that can be undone");
-        UNDO_HISTORY = builder.defineInRange("UndoHistory", 3, 0, Integer.MAX_VALUE);
+        UNDO_HISTORY = builder.defineInRange("UndoHistory", 20, 0, 100);
         builder.comment("Place blocks below you while falling > 10 blocks with angel core (Can be used to save you from drops/the void)");
         ANGEL_FALLING = builder.define("AngelFalling", false);
         builder.comment("Energy a wand with the Energy Upgrade can store (FE)");
