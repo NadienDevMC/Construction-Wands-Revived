@@ -8,6 +8,11 @@ public interface IContainerHandler
 {
     boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack);
 
+    /** Whether this container is also looked into when it is stored inside another container. */
+    default boolean isNestable() {
+        return false;
+    }
+
     default int getSignature(Player player, ItemStack inventoryStack) {
         return System.identityHashCode(inventoryStack);
     }
