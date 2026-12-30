@@ -4,7 +4,9 @@ import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.client.property.SelectWandCore;
 import nadiendev.constructionwand.client.screen.ScreenVoidSack;
 import nadiendev.constructionwand.registry.ModMenuTypes;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -25,12 +27,20 @@ public class ClientHandler {
         event.registerCategory(KeybindHandler.CATEGORY);
         event.register(KeybindHandler.KEY_VOID_SACK_TOGGLE);
         event.register(KeybindHandler.KEY_WAND_UNDO);
+        event.register(KeybindHandler.KEY_WHEEL);
+        event.register(KeybindHandler.KEY_WAND_REDO);
         event.register(KeybindHandler.KEY_EXCHANGE_SELECT);
     }
 
     @SubscribeEvent
     public static void registerModelProperties(RegisterSelectItemModelPropertyEvent event) {
         event.register(SelectWandCore.ID, SelectWandCore.TYPE);
+    }
+
+    @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(ConstructionWand.MODID, "wand_hud"),
+                (graphics, deltaTracker) -> WandHud.render(graphics));
     }
 
     @SubscribeEvent

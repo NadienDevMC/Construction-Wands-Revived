@@ -124,6 +124,12 @@ dependencies {
 
     // Curios API
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+
+    //beyond dimensions
+    compileOnly("curse.maven:beyond-dimensions-1222890:${beyonddimensions_file_id}") { transitive = false }
+
+    //toms storage
+    compileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
 }
 
 test {

@@ -67,6 +67,7 @@ public class RecipeGenerator extends RecipeProvider {
         coreRecipe(ModItems.CORE_ANGEL.get(), Inp.fromTag(registries, Tags.Items.FEATHERS), Inp.fromTag(registries, Tags.Items.INGOTS_GOLD));
         coreRecipe(ModItems.CORE_DESTRUCTION.get(), Inp.fromTag(registries, Tags.Items.STORAGE_BLOCKS_DIAMOND), Inp.fromItem(registries, Items.DIAMOND_PICKAXE));
         coreRecipe(ModItems.CORE_EXCHANGE.get(), Inp.fromItem(registries, Items.NETHER_STAR), Inp.fromTag(registries, Tags.Items.STORAGE_BLOCKS_NETHERITE));
+        coreRecipe(ModItems.CORE_BLUEPRINT.get(), Inp.fromItem(registries, Items.COMPASS), Inp.fromItem(registries, Items.AMETHYST_SHARD));
 
         energyUpgradeRecipe();
         voidSackRecipe();

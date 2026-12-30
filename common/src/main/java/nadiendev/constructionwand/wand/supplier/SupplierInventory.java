@@ -2,6 +2,7 @@ package nadiendev.constructionwand.wand.supplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -35,6 +36,12 @@ public class SupplierInventory implements IWandSupplier {
 
     protected HashMap<StackEntry, Integer> itemCounts;
     protected IPool<StackEntry> itemPool;
+    private boolean ranOut;
+
+    @Override
+    public boolean ranOutOfBlocks() {
+        return ranOut;
+    }
 
     public SupplierInventory(Player player, WandOptions options) {
         this.player = player;
@@ -88,9 +95,13 @@ public class SupplierInventory implements IWandSupplier {
         if (count != Integer.MAX_VALUE) {
             count = (int) Math.min((long) count + countItemInCurioContainers(template), Integer.MAX_VALUE);
         }
+        if (count != Integer.MAX_VALUE) {
+            count = (int) Math.min((long) count + countItemInRemoteSources(template), Integer.MAX_VALUE);
+        }
         // The client cannot look inside containers (that needs a server side trace). It only draws the preview, so
-        // assume the carried container can supply it. The server counts what is really there when placing.
-        if (count == 0 && !(player instanceof ServerPlayer) && hasContainerWithItem(template)) {
+        // assume the carried container or bound chest can supply it. The server counts what is really there when placing.
+        if (count == 0 && !(player instanceof ServerPlayer)
+                && (hasContainerWithItem(template) || RemoteSources.hasBoundChest(player, options.getWandStack()))) {
             count = Integer.MAX_VALUE;
         }
 
@@ -139,6 +150,25 @@ public class SupplierInventory implements IWandSupplier {
         return (int) Math.min(total, Integer.MAX_VALUE);
     }
 
+    /** Bound chest and Ender Chest, server side only. */
+    private int countItemInRemoteSources(ItemStack itemStack) {
+        if (!(player instanceof ServerPlayer)) return 0;
+
+        Container bound = RemoteSources.getBoundContainer(player, options.getWandStack());
+        long total = RemoteSources.count(player.getEnderChestInventory(), itemStack);
+        if (bound != null) total += RemoteSources.count(bound, itemStack);
+        return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+
+    private int takeItemsRemote(int count, ItemStack template) {
+        if (!(player instanceof ServerPlayer) || count == 0) return count;
+
+        ItemStack single = template.copyWithCount(1);
+        Container bound = RemoteSources.getBoundContainer(player, options.getWandStack());
+        if (bound != null) count = RemoteSources.take(bound, single, count);
+        return RemoteSources.take(player.getEnderChestInventory(), single, count);
+    }
+
     @Override
     @Nullable
     public PlaceSnapshot getPlaceSnapshot(Level world, BlockPos pos, BlockHitResult rayTraceResult,
@@ -149,8 +179,12 @@ public class SupplierInventory implements IWandSupplier {
 
         while (true) {
             StackEntry entry = itemPool.draw();
-            if (entry == null)
+            if (entry == null) {
+                // Nothing left to draw: either nothing was carried at all or a stock has been used up
+                if (itemCounts.isEmpty() || itemCounts.containsValue(0))
+                    ranOut = true;
                 return null;
+            }
 
             int count = itemCounts.get(entry);
             if (count == 0)
@@ -184,8 +218,9 @@ public class SupplierInventory implements IWandSupplier {
         count = takeItemsInvList(count, stack, mainInv, false);
         count = takeItemsInvList(count, stack, mainInv, true);
         count = takeItemsInvList(count, stack, hotbar, true);
-        count = takeItemsInvList(count, stack, hotbar, false);
         count = takeItemsInvList(count, stack, curios, true);
+        count = takeItemsRemote(count, stack);
+        count = takeItemsInvList(count, stack, hotbar, false);
 
         return count;
     }
