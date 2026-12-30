@@ -22,6 +22,13 @@
           "model": "constructionwand:item/stone_wand_core_exchange"
         },
         "when": "core_exchange"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "constructionwand:item/stone_wand_core_blueprint"
+        },
+        "when": "core_blueprint"
       }
     ],
     "fallback": {

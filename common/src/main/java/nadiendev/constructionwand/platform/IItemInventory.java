@@ -13,4 +13,10 @@ public interface IItemInventory {
 
     /** Tries to insert the stack, starting at the given slot, and returns the remainder. */
     ItemStack insert(int slot, ItemStack stack, boolean simulate);
+
+    /** Whether {@link #setStack} would accept this stack in the slot. */
+    boolean canSetStack(int slot, ItemStack stack);
+
+    /** Replaces the content of the slot. Returns false, changing nothing, if that is not possible. */
+    boolean setStack(int slot, ItemStack stack);
 }

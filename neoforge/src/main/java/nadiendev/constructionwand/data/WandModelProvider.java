@@ -50,8 +50,8 @@ public class WandModelProvider extends ModelProvider {
         ItemModel.Unbaked base = ItemModelUtils.plainModel(itemModels.createFlatItemModel(wand, ModelTemplates.FLAT_HANDHELD_ITEM));
 
         List<SelectItemModel.SwitchCase<String>> cases = new ArrayList<>();
-        for (String core : List.of("core_angel", "core_destruction", "core_exchange")) {
-            // Every core has its own overlay: overlay_angel, overlay_destruction, overlay_exchange
+        for (String core : List.of("core_angel", "core_destruction", "core_exchange", "core_blueprint")) {
+            // Every core has its own overlay: overlay_angel, overlay_destruction, overlay_exchange, overlay_blueprint
             ResourceLocation overlay = ConstructionWand.loc("item/overlay_" + core.substring("core_".length()));
             ResourceLocation model = TWO_LAYERED_HANDHELD.create(location.withSuffix("_" + core),
                     TextureMapping.layered(location, overlay)

@@ -4,6 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import nadiendev.constructionwand.client.WandHud;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -32,7 +34,9 @@ public class ConstructionWandFabricClient implements ClientModInitializer {
 
         KeyBindingHelper.registerKeyBinding(KeybindHandler.KEY_VOID_SACK_TOGGLE);
         KeyBindingHelper.registerKeyBinding(KeybindHandler.KEY_WAND_UNDO);
+        KeyBindingHelper.registerKeyBinding(KeybindHandler.KEY_WAND_REDO);
         KeyBindingHelper.registerKeyBinding(KeybindHandler.KEY_EXCHANGE_SELECT);
+        KeyBindingHelper.registerKeyBinding(KeybindHandler.KEY_WHEEL);
 
         MenuScreens.register(ModMenuTypes.VOID_SACK.get(), ScreenVoidSack::new);
 
@@ -41,6 +45,8 @@ public class ConstructionWandFabricClient implements ClientModInitializer {
             KeybindHandler.onKey();
             ClientRefresh.onClientTick();
         });
+
+        HudRenderCallback.EVENT.register((graphics, tickCounter) -> WandHud.render(graphics));
 
         // Sneak+(OPT)+Right click wand to open the GUI
         UseItemCallback.EVENT.register((player, level, hand) -> {
