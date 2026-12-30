@@ -1,61 +1,55 @@
 package nadiendev.constructionwand.containers.handlers;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import nadiendev.constructionwand.api.IContainerHandler;
-import nadiendev.constructionwand.containers.ContainerTrace;
-import nadiendev.constructionwand.items.wand.ItemWand;
-
 import com.wintercogs.beyonddimensions.api.dimensionnet.DimensionsNet;
 import com.wintercogs.beyonddimensions.api.dimensionnet.UnifiedStorage;
 import com.wintercogs.beyonddimensions.api.storage.key.impl.ItemStackKey;
+import com.wintercogs.beyonddimensions.common.item.NetedItem;
+import nadiendev.constructionwand.api.IContainerHandler;
+import nadiendev.constructionwand.containers.ContainerTrace;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-public class HandlerDimensionsNet implements IContainerHandler {
-    // This Handler does not related with any specific Item, it works as long as the player has a Dimensions Net.
-    // For every itemStack, matches method will return true, but the signature confirms only one net used.
+import java.util.Objects;
 
+/** Supplies blocks from the Beyond Dimensions network an item (terminal and others) is linked to. */
+public class HandlerDimensionsNet implements IContainerHandler
+{
     @Override
     public boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack) {
-        if (inventoryStack == null) return false;
-        if (!(inventoryStack.getItem() instanceof ItemWand)) return false;
-        DimensionsNet net = DimensionsNet.getNetFromPlayer(player);
-        return net != null;
-    }
-
-    @Override
-    public int getSignature(Player player, ItemStack inventoryStack) {
-        DimensionsNet net = DimensionsNet.getNetFromPlayer(player);
-        return (net != null) ? 10000 + net.getId() : -1;
+        return inventoryStack.getItem() instanceof NetedItem;
     }
 
     @Override
     public int countItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack) {
-        DimensionsNet net = DimensionsNet.getNetFromPlayer(player);
-        if (net == null) return 0;
+        DimensionsNet net = net(player, inventoryStack);
+        if (net == null || !trace.push(Objects.hash("beyonddimensions", net.getId()))) return 0;
 
-        UnifiedStorage storage = net.getUnifiedStorage();
-        long result = storage.extract(new ItemStackKey(itemStack), Integer.MAX_VALUE, true, false).amount();
-
-        if (result > Integer.MAX_VALUE) {
-            return Integer.MAX_VALUE;
-        }
-
-        return (int) result;
+        long amount = net.getUnifiedStorage().getStackByKey(key(itemStack)).amount();
+        return (int) Math.min(amount, Integer.MAX_VALUE);
     }
 
     @Override
     public int useItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack, int count) {
-        DimensionsNet net = DimensionsNet.getNetFromPlayer(player);
+        DimensionsNet net = net(player, inventoryStack);
         if (net == null) return count;
 
         UnifiedStorage storage = net.getUnifiedStorage();
-        long result = storage.extract(new ItemStackKey(itemStack), count, false, false).amount();
+        // Exact match only, neither simulated nor fuzzy
+        long taken = storage.extract(key(itemStack), count, false, false).amount();
+        return count - (int) Math.min(taken, count);
+    }
 
+    private static ItemStackKey key(ItemStack itemStack) {
+        return new ItemStackKey(itemStack.copyWithCount(1));
+    }
 
-        if (result > count) {
-            return 0;
-        }
+    /** The linked network, only for players that still belong to it. */
+    private static DimensionsNet net(Player player, ItemStack linked) {
+        if (!(player instanceof ServerPlayer)) return null;
 
-        return count - (int) result;
+        DimensionsNet net = NetedItem.getNet(linked);
+        if (net == null || net.deleted) return null;
+        return net.isOwner(player) || net.getPlayers().contains(player.getUUID()) ? net : null;
     }
 }

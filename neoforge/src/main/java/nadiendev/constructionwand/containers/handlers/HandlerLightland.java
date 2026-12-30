@@ -1,91 +1,66 @@
 package nadiendev.constructionwand.containers.handlers;
 
-import dev.xkmc.l2backpack.content.capability.PickupModeCap;
-import dev.xkmc.l2backpack.content.capability.InvPickupCap;
-import dev.xkmc.l2backpack.content.capability.PickupTrace;
-import dev.xkmc.l2backpack.init.registrate.LBMisc;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import dev.xkmc.l2backpack.content.common.BaseBagItem;
+import dev.xkmc.l2backpack.content.drawer.BaseDrawerItem;
 import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.api.IContainerHandler;
 import nadiendev.constructionwand.basics.WandUtil;
 import nadiendev.constructionwand.containers.ContainerTrace;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
-public class HandlerLightland implements IContainerHandler {
+import java.util.ArrayList;
+import java.util.List;
+
+/** L2 Backpack: bags with their own inventory and drawers that hold a single kind of item. */
+public class HandlerLightland implements IContainerHandler
+{
+    @Override
+    public boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack) {
+        return inventoryStack.getCount() == 1
+                && (inventoryStack.getItem() instanceof BaseBagItem || inventoryStack.getItem() instanceof BaseDrawerItem);
+    }
+
     @Override
     public boolean isNestable() {
         return true;
     }
 
-
-    @Override
-    public boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack) {
-        return resolveInvCap(inventoryStack) != null;
-    }
-
-    // Ender Chest is 0
-    @Override
-    public int getSignature(Player player, ItemStack inventoryStack) {
-        InvPickupCap<?> cap = resolveInvCap(inventoryStack);
-        return cap != null ? cap.getSignature() : -1;
-    }
-
     @Override
     public int countItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack) {
-        if (!(player instanceof ServerPlayer sp)) return 0;
-        InvPickupCap<?> cap = resolveInvCap(inventoryStack);
-        if (cap == null) return 0;
-
-        IItemHandlerModifiable inv = cap.getInv(new PickupTrace(false, sp));
-        if (inv == null) return 0;
-        int found = 0;
-
-        for (int i = 0; i < inv.getSlots(); i++) {
-            ItemStack stack = inv.getStackInSlot(i);
-            if (WandUtil.stackEquals(stack, itemStack)) {
-                found += stack.getCount();
-                if (found >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-            } else {
-                found += ConstructionWand.instance.containerManager.countItems(player, trace, itemStack, stack);
-                if (found >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
-            }
+        if (inventoryStack.getItem() instanceof BaseDrawerItem drawer) {
+            if (!WandUtil.stackEquals(drawer.getDrawerContent(inventoryStack), itemStack)) return 0;
+            return drawer.takeItem(inventoryStack, Integer.MAX_VALUE, player, true).getCount();
         }
-
-        return found;
+        return ConstructionWand.instance.containerManager
+                .countInList(player, trace, itemStack, contents(inventoryStack));
     }
 
     @Override
     public int useItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack, int count) {
-        if (!(player instanceof ServerPlayer sp)) return count;
-        InvPickupCap<?> cap = resolveInvCap(inventoryStack);
-        if (cap == null) return count;
-
-        IItemHandlerModifiable inv = cap.getInv(new PickupTrace(false, sp));
-        if (inv == null) return count;
-        int remaining = count;
-
-        for (int i = 0; i < inv.getSlots(); i++) {
-            ItemStack stack = inv.getStackInSlot(i);
-            if (WandUtil.stackEquals(stack, itemStack)) {
-                int extractable = Math.min(stack.getCount(), remaining);
-                ItemStack extracted = inv.extractItem(i, extractable, false);
-                remaining -= extracted.getCount();
-                if (remaining <= 0) return 0;
-            } else {
-                remaining = ConstructionWand.instance.containerManager.useItems(player, trace, itemStack, stack, remaining);
-                if (remaining <= 0) return 0;
+        if (inventoryStack.getItem() instanceof BaseDrawerItem drawer) {
+            if (!WandUtil.stackEquals(drawer.getDrawerContent(inventoryStack), itemStack)) return count;
+            while (count > 0) {
+                ItemStack taken = drawer.takeItem(inventoryStack, count, player, false);
+                if (taken.isEmpty()) break;
+                count -= Math.min(count, taken.getCount());
             }
+            return count;
         }
 
+        List<ItemStack> contents = contents(inventoryStack);
+        int remaining = ConstructionWand.instance.containerManager
+                .useFromList(player, trace, itemStack, contents, count);
+        if (remaining < count) BaseBagItem.setItems(inventoryStack, contents);
         return remaining;
     }
 
-    private InvPickupCap<?> resolveInvCap(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return null;
-
-        PickupModeCap cap = stack.getCapability(LBMisc.PICKUP);
-        return cap instanceof InvPickupCap<?> invPickupCap ? invPickupCap : null;
+    /** A copy of what the bag stores, safe to modify. */
+    private static List<ItemStack> contents(ItemStack bag) {
+        List<ItemStack> copy = new ArrayList<>();
+        for (ItemStack stack : BaseBagItem.getItems(bag)) {
+            copy.add(stack.copy());
+        }
+        return copy;
     }
 }

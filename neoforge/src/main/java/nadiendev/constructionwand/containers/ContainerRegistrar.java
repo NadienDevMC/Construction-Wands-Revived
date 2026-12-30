@@ -30,8 +30,6 @@ public class ContainerRegistrar
             if (ModList.get().isLoaded("beyonddimensions")) {
                 ConstructionWand.instance.containerManager.register(
                         new nadiendev.constructionwand.containers.handlers.HandlerDimensionsNet());
-                ConstructionWand.instance.containerManager.register(
-                        new nadiendev.constructionwand.containers.handlers.HandlerNetTerminal());
                 ConstructionWand.LOGGER.info("Beyond Dimensions integration added");
             }
         } catch (Exception | LinkageError e) {

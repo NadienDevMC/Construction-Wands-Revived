@@ -1,87 +1,66 @@
 package nadiendev.constructionwand.containers.handlers;
 
-import java.math.BigInteger;
-import java.util.Objects;
 import moze_intel.projecte.api.ItemInfo;
 import moze_intel.projecte.api.capabilities.IKnowledgeProvider;
-import moze_intel.projecte.api.capabilities.PECapabilities;
 import moze_intel.projecte.api.proxy.IEMCProxy;
+import moze_intel.projecte.api.proxy.ITransmutationProxy;
+import moze_intel.projecte.gameObjs.items.TransmutationTablet;
+import nadiendev.constructionwand.api.IContainerHandler;
+import nadiendev.constructionwand.basics.WandUtil;
+import nadiendev.constructionwand.containers.ContainerTrace;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.core.registries.BuiltInRegistries;
 
-import nadiendev.constructionwand.api.IContainerHandler;
-import nadiendev.constructionwand.containers.ContainerTrace;
+import java.math.BigInteger;
+import java.util.Objects;
 
-/** Uses the player's ProjectE EMC and knowledge as a virtual inventory. */
-public class HandlerProjectE implements IContainerHandler {
-    private static final String PROJECTE = "projecte";
-
+/** With a Transmutation Tablet in the inventory, learned blocks are paid for with the player's EMC. */
+public class HandlerProjectE implements IContainerHandler
+{
     @Override
     public boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack) {
-        return inventoryStack != null && !inventoryStack.isEmpty() && isTransmutationAccess(inventoryStack);
-    }
-
-    @Override
-    public int getSignature(Player player, ItemStack inventoryStack) {
-        return Objects.hash(PROJECTE, player.getUUID());
+        return inventoryStack.getItem() instanceof TransmutationTablet;
     }
 
     @Override
     public int countItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack) {
-        IKnowledgeProvider knowledge = player.getCapability(PECapabilities.KNOWLEDGE_CAPABILITY);
-        if (knowledge == null) {
-            return 0;
-        }
+        if (!(player instanceof ServerPlayer)) return 0;
 
-        ItemInfo info = IEMCProxy.INSTANCE.getPersistentInfo(ItemInfo.fromStack(itemStack));
-        long value = IEMCProxy.INSTANCE.getValue(info);
-        if (!knowledge.hasKnowledge(info) || value <= 0) {
-            return 0;
-        }
+        long price = price(itemStack);
+        // The EMC belongs to the player, not to the tablet: count it once
+        if (price <= 0 || !trace.push(Objects.hash("projecte", player.getUUID()))) return 0;
 
-        BigInteger available = knowledge.getEmc().divide(BigInteger.valueOf(value));
-        return available.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0
-                ? Integer.MAX_VALUE
-                : available.intValue();
+        IKnowledgeProvider knowledge = ITransmutationProxy.INSTANCE.getKnowledgeProviderFor(player.getUUID());
+        if (!knowledge.hasKnowledge(itemStack)) return 0;
+
+        return knowledge.getEmc().divide(BigInteger.valueOf(price))
+                .min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
     }
 
     @Override
     public int useItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack, int count) {
-        if (count <= 0 || player.level().isClientSide()) {
-            return count;
-        }
+        if (!(player instanceof ServerPlayer serverPlayer)) return count;
 
-        IKnowledgeProvider knowledge = player.getCapability(PECapabilities.KNOWLEDGE_CAPABILITY);
-        if (knowledge == null) {
-            return count;
-        }
+        long price = price(itemStack);
+        if (price <= 0) return count;
 
+        IKnowledgeProvider knowledge = ITransmutationProxy.INSTANCE.getKnowledgeProviderFor(player.getUUID());
+        if (!knowledge.hasKnowledge(itemStack)) return count;
+
+        BigInteger unit = BigInteger.valueOf(price);
+        int taken = knowledge.getEmc().divide(unit).min(BigInteger.valueOf(count)).intValue();
+        if (taken <= 0) return count;
+
+        knowledge.setEmc(knowledge.getEmc().subtract(unit.multiply(BigInteger.valueOf(taken))));
+        knowledge.syncEmc(serverPlayer);
+        return count - taken;
+    }
+
+    /** EMC per item, or 0 if transmuting would not give exactly this stack (e.g. it carries extra data). */
+    private static long price(ItemStack itemStack) {
         ItemInfo info = IEMCProxy.INSTANCE.getPersistentInfo(ItemInfo.fromStack(itemStack));
-        long value = IEMCProxy.INSTANCE.getValue(info);
-        if (!knowledge.hasKnowledge(info) || value <= 0) {
-            return count;
-        }
-
-        BigInteger unitCost = BigInteger.valueOf(value);
-        int toTake = knowledge.getEmc().divide(unitCost)
-                .min(BigInteger.valueOf(count)).intValue();
-        if (toTake <= 0) {
-            return count;
-        }
-
-        knowledge.setEmc(knowledge.getEmc().subtract(unitCost.multiply(BigInteger.valueOf(toTake))));
-        if (player instanceof ServerPlayer serverPlayer) {
-            knowledge.syncEmc(serverPlayer);
-        }
-        return count - toTake;
+        if (!WandUtil.stackEquals(info.createStack(), itemStack)) return 0;
+        return IEMCProxy.INSTANCE.getValue(info);
     }
-
-    private static boolean isTransmutationAccess(ItemStack stack) {
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(PROJECTE)
-                && (BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals("transmutation_table")
-                || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals("transmutation_tablet"));
-    }
-
 }

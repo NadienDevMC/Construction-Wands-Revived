@@ -1,75 +1,50 @@
 package nadiendev.constructionwand.containers.handlers;
 
 import com.klikli_dev.occultism.api.common.blockentity.IStorageController;
-import com.klikli_dev.occultism.api.common.data.GlobalBlockPos;
 import com.klikli_dev.occultism.common.item.storage.StorageRemoteItem;
 import com.klikli_dev.occultism.common.misc.ItemStackComparator;
-import com.klikli_dev.occultism.registry.OccultismDataComponents;
+import nadiendev.constructionwand.api.IContainerHandler;
+import nadiendev.constructionwand.basics.WandUtil;
+import nadiendev.constructionwand.containers.ContainerTrace;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import nadiendev.constructionwand.api.IContainerHandler;
-import nadiendev.constructionwand.containers.ContainerTrace;
 
-public class HandlerOccultism implements IContainerHandler {
+import java.util.Objects;
+
+/** Supplies blocks from the Occultism storage actuator a remote storage accessor is linked to. */
+public class HandlerOccultism implements IContainerHandler
+{
     @Override
     public boolean matches(Player player, ItemStack itemStack, ItemStack inventoryStack) {
-        return inventoryStack != null && inventoryStack.getItem() instanceof StorageRemoteItem;
-    }
-
-    @Override
-    public int getSignature(Player player, ItemStack inventoryStack) {
-        if (!inventoryStack.has(OccultismDataComponents.LINKED_STORAGE_CONTROLLER)) {
-            return -1;
-        }
-
-        GlobalBlockPos linkedPos = inventoryStack.get(OccultismDataComponents.LINKED_STORAGE_CONTROLLER);
-        return linkedPos != null ? linkedPos.hashCode() : -1;
+        return inventoryStack.getItem() instanceof StorageRemoteItem;
     }
 
     @Override
     public int countItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack) {
-        IStorageController storageController = getStorageController(inventoryStack, player);
-        if (storageController == null) {
-            return 0;
-        }
+        IStorageController controller = controller(player, inventoryStack);
+        // Controllers are block entities, so two accessors linked to one give the same object
+        if (controller == null || !trace.push(Objects.hash("occultism", System.identityHashCode(controller)))) return 0;
 
-        ItemStackComparator comparator = new ItemStackComparator(itemStack, true);
-        int available = storageController.getAvailableAmount(comparator);
-        return Math.max(available, 0);
+        return controller.getAvailableAmount(new ItemStackComparator(itemStack.copyWithCount(1), true));
     }
 
     @Override
     public int useItems(Player player, ContainerTrace trace, ItemStack itemStack, ItemStack inventoryStack, int count) {
-        if (count <= 0) {
-            return count;
-        }
+        IStorageController controller = controller(player, inventoryStack);
+        if (controller == null) return count;
 
-        IStorageController storageController = getStorageController(inventoryStack, player);
-        if (storageController == null) {
-            return count;
+        while (count > 0) {
+            ItemStack taken = controller.getItemStack(stored -> WandUtil.stackEquals(stored, itemStack), count, false);
+            if (taken.isEmpty()) break;
+            count -= Math.min(count, taken.getCount());
         }
-
-        ItemStackComparator comparator = new ItemStackComparator(itemStack, true);
-        ItemStack simulated = storageController.getItemStack(comparator, count, true);
-        if (simulated.isEmpty()) {
-            return count;
-        }
-
-        int request = Math.min(count, simulated.getCount());
-        ItemStack extracted = storageController.getItemStack(comparator, request, false);
-        if (extracted.isEmpty()) {
-            return count;
-        }
-
-        int remaining = count - extracted.getCount();
-        return Math.max(remaining, 0);
+        controller.onContentsChanged();
+        return count;
     }
 
-    private IStorageController getStorageController(ItemStack remote, Player player) {
-        if (!(remote.getItem() instanceof StorageRemoteItem)) {
-            return null;
-        }
-
+    private static IStorageController controller(Player player, ItemStack remote) {
+        if (!(player instanceof ServerPlayer)) return null;
         return StorageRemoteItem.getStorageController(remote, player.level());
     }
 }
