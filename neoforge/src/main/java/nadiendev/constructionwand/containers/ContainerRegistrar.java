@@ -9,6 +9,9 @@ public class ContainerRegistrar
 {
     public static void register() {
         registerBotania();
+        registerBeyondDimensions();
+        registerOccultism();
+        registerTomsStorage();
 
     }
 
@@ -23,6 +26,39 @@ public class ContainerRegistrar
         }
     }
 
+    private static void registerBeyondDimensions() {
+        try {
+            if (ModList.get().isLoaded("beyonddimensions")) {
+                ConstructionWand.instance.containerManager.register(
+                        new nadiendev.constructionwand.containers.handlers.HandlerDimensionsNet());
+                ConstructionWand.LOGGER.info("Beyond Dimensions integration added");
+            }
+        } catch (Exception | LinkageError e) {
+            ConstructionWand.LOGGER.warn("Could not load Beyond Dimensions integration: " + e);
+        }
+    }
 
+    private static void registerOccultism() {
+        try {
+            if (ModList.get().isLoaded("occultism")) {
+                ConstructionWand.instance.containerManager.register(
+                        new nadiendev.constructionwand.containers.handlers.HandlerOccultism());
+                ConstructionWand.LOGGER.info("Occultism integration added");
+            }
+        } catch (Exception | LinkageError e) {
+            ConstructionWand.LOGGER.warn("Could not load Occultism integration: " + e);
+        }
+    }
 
+    private static void registerTomsStorage() {
+        try {
+            if (ModList.get().isLoaded("toms_storage")) {
+                ConstructionWand.instance.containerManager.register(
+                        new nadiendev.constructionwand.containers.handlers.HandlerAdvWirelessTerminal());
+                ConstructionWand.LOGGER.info("Tom's Simple Storage integration added");
+            }
+        } catch (Exception | LinkageError e) {
+            ConstructionWand.LOGGER.warn("Could not load Tom's Simple Storage integration: " + e);
+        }
+    }
 }

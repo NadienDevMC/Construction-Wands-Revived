@@ -32,11 +32,14 @@ public final class ModMessages {
     static {
         toClient(PacketUndoBlocks.ID, PacketUndoBlocks.CODEC, PacketUndoBlocks.Handler::handle);
         toClient(PacketRefreshModelData.ID, PacketRefreshModelData.CODEC, PacketRefreshModelData.Handler::handle);
+        toClient(PacketBlueprintCorner.ID, PacketBlueprintCorner.CODEC, PacketBlueprintCorner.Handler::handle);
         toServer(PacketQueryUndo.ID, PacketQueryUndo.CODEC, PacketQueryUndo.Handler::handle);
         toServer(PacketWandOption.ID, PacketWandOption.CODEC, PacketWandOption.Handler::handle);
+        toServer(PacketBlockLimit.ID, PacketBlockLimit.CODEC, PacketBlockLimit.Handler::handle);
         toServer(PacketToggleVoidSack.TYPE, PacketToggleVoidSack.CODEC, PacketToggleVoidSack::handle);
         toServer(PacketToggleVoidSackActive.TYPE, PacketToggleVoidSackActive.CODEC, PacketToggleVoidSackActive::handle);
         toServer(PacketWandUndo.ID, PacketWandUndo.CODEC, PacketWandUndo.Handler::handle);
+        toServer(PacketWandRedo.ID, PacketWandRedo.CODEC, PacketWandRedo.Handler::handle);
         toServer(PacketExchangeSelect.ID, PacketExchangeSelect.CODEC, PacketExchangeSelect.Handler::handle);
     }
 

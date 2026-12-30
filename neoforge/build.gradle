@@ -122,6 +122,15 @@ dependencies {
             break
     }
 
+    // Beyond Dimensions
+    compileOnly("curse.maven:beyond-dimensions-1222890:${beyonddimensions_file_id}") { transitive = false }
+
+    // Occultism
+    compileOnly("curse.maven:occultism-361026:${occultism_file_id}") { transitive = false }
+
+    // Tom's Simple Storage
+    compileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
+
     // Curios API
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
 }

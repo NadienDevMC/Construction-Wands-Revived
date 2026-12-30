@@ -49,7 +49,7 @@ public class WandModelProvider extends ModelProvider {
         ItemModel.Unbaked base = ItemModelUtils.plainModel(itemModels.createFlatItemModel(wand, ModelTemplates.FLAT_HANDHELD_ITEM));
 
         List<SelectItemModel.SwitchCase<String>> cases = new ArrayList<>();
-        for (String core : List.of("angel", "destruction", "exchange")) {
+        for (String core : List.of("angel", "destruction", "exchange", "blueprint")) {
             Identifier overlay = ConstructionWand.loc("item/overlay_" + core);
             Identifier model = TWO_LAYERED_HANDHELD.create(location.withSuffix("_core_" + core),
                     TextureMapping.layered(new net.minecraft.client.resources.model.sprite.Material(location),
