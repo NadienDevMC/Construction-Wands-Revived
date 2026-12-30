@@ -1,6 +1,8 @@
 package nadiendev.constructionwand.wand.supplier;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -35,10 +37,16 @@ public class SupplierInventory implements IWandSupplier
 
     protected HashMap<BlockItem, Integer> itemCounts;
     protected IPool<BlockItem> itemPool;
+    private boolean ranOut;
 
     public SupplierInventory(Player player, WandOptions options) {
         this.player = player;
         this.options = options;
+    }
+
+    @Override
+    public boolean ranOutOfBlocks() {
+        return ranOut;
     }
 
     public void getSupply(@Nullable BlockItem target) {
@@ -65,11 +73,55 @@ public class SupplierInventory implements IWandSupplier
     }
 
     protected void addBlockItem(BlockItem item) {
+        if(itemCounts.containsKey(item)) return;
+
+        ItemStack template = new ItemStack(item);
+        // Carried stock, including what is inside containers carried in the inventory (creative mode and handlers
+        // that report an unlimited supply come back as Integer.MAX_VALUE)
         int count = WandUtil.countItem(player, item);
+        // Saturating add: MAX_VALUE must not overflow
+        if(count != Integer.MAX_VALUE) {
+            count = (int) Math.min((long) count + countItemInRemoteSources(template), Integer.MAX_VALUE);
+        }
+        // Some containers can only be looked into on the server. The client only draws the preview, so assume the
+        // carried container or bound chest can supply it. The server counts what is really there when placing.
+        if(count == 0 && !(player instanceof ServerPlayer)
+                && (hasContainerWithItem(template) || RemoteSources.hasBoundChest(player, options.getWandStack()))) {
+            count = Integer.MAX_VALUE;
+        }
+
         if(count > 0) {
             itemCounts.put(item, count);
             itemPool.add(item);
         }
+    }
+
+    private boolean hasContainerWithItem(ItemStack itemStack) {
+        ContainerManager containerManager = ConstructionWand.instance.containerManager;
+
+        for(ItemStack stack : WandUtil.getFullInv(player)) {
+            if(containerManager.hasHandler(player, itemStack, stack)) return true;
+        }
+        return false;
+    }
+
+    /** Bound chest and Ender Chest, server side only. */
+    private int countItemInRemoteSources(ItemStack itemStack) {
+        if(!(player instanceof ServerPlayer)) return 0;
+
+        Container bound = RemoteSources.getBoundContainer(player, options.getWandStack());
+        long total = RemoteSources.count(player.getEnderChestInventory(), itemStack);
+        if(bound != null) total += RemoteSources.count(bound, itemStack);
+        return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+
+    private int takeItemsRemote(int count, Item item) {
+        if(!(player instanceof ServerPlayer) || count == 0) return count;
+
+        ItemStack single = new ItemStack(item);
+        Container bound = RemoteSources.getBoundContainer(player, options.getWandStack());
+        if(bound != null) count = RemoteSources.take(bound, single, count);
+        return RemoteSources.take(player.getEnderChestInventory(), single, count);
     }
 
     @Override
@@ -82,7 +134,11 @@ public class SupplierInventory implements IWandSupplier
         while(true) {
             // Draw item from pool (returns null if none are left)
             BlockItem item = itemPool.draw();
-            if(item == null) return null;
+            if(item == null) {
+                // Nothing left to draw: either nothing was carried at all or a stock has been used up
+                if(itemCounts.isEmpty() || itemCounts.containsValue(0)) ranOut = true;
+                return null;
+            }
 
             int count = itemCounts.get(item);
             if(count == 0) continue;
@@ -115,8 +171,9 @@ public class SupplierInventory implements IWandSupplier
         count = takeItemsInvList(count, item, mainInv, false);
         count = takeItemsInvList(count, item, mainInv, true);
 
-        // Take items from hotbar, containers first
+        // Then containers in the hotbar, the bound chest and Ender Chest, and the loose stacks of the hotbar last
         count = takeItemsInvList(count, item, hotbar, true);
+        count = takeItemsRemote(count, item);
         count = takeItemsInvList(count, item, hotbar, false);
 
         return count;

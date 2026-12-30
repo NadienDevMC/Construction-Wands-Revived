@@ -37,6 +37,9 @@ public final class ModMessages
         toServer("toggle_void_sack", PacketToggleVoidSack.class, PacketToggleVoidSack::encode, PacketToggleVoidSack::decode, PacketToggleVoidSack.Handler::handle);
         toServer("toggle_void_sack_active", PacketToggleVoidSackActive.class, PacketToggleVoidSackActive::encode, PacketToggleVoidSackActive::decode, PacketToggleVoidSackActive.Handler::handle);
         toServer("wand_undo", PacketWandUndo.class, PacketWandUndo::encode, PacketWandUndo::decode, PacketWandUndo.Handler::handle);
+        toServer("wand_redo", PacketWandRedo.class, PacketWandRedo::encode, PacketWandRedo::decode, PacketWandRedo.Handler::handle);
+        toServer("block_limit", PacketBlockLimit.class, PacketBlockLimit::encode, PacketBlockLimit::decode, PacketBlockLimit.Handler::handle);
+        toClient("blueprint_corner", PacketBlueprintCorner.class, PacketBlueprintCorner::encode, PacketBlueprintCorner::decode, PacketBlueprintCorner.Handler::handle);
     }
 
     private ModMessages() {

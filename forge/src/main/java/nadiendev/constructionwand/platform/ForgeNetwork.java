@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /** Registers the packets declared in {@link ModMessages} on a Forge simple channel. */
 public final class ForgeNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     public static SimpleChannel CHANNEL;
 

@@ -178,7 +178,8 @@ public class WandUtil
 
         // Limit range
         if(ConfigServer.MAX_RANGE.get() > 0 &&
-                WandUtil.blockDistance(player.blockPosition(), pos) > ConfigServer.MAX_RANGE.get()) return false;
+                WandUtil.blockDistance(player.blockPosition(),
+                        pos) > ConfigServer.MAX_RANGE.get()) return false;
 
         return true;
     }
@@ -190,7 +191,8 @@ public class WandUtil
     public static boolean isPositionPlaceable(Level world, Player player, BlockPos pos, boolean replace) {
         if(!isPositionModifiable(world, player, pos)) return false;
 
-        // If replace mode is off, target has to be air
+        if(world.getBlockState(pos).is(ModTags.DENIED)) return false;
+
         if(world.isEmptyBlock(pos)) return true;
 
         // Otherwise, check if the block can be replaced by a generic block
@@ -202,6 +204,9 @@ public class WandUtil
 
     public static boolean isBlockRemovable(Level world, Player player, BlockPos pos) {
         if(!isPositionModifiable(world, player, pos)) return false;
+
+        BlockState removing = world.getBlockState(pos);
+        if(removing.is(ModTags.DENIED) || removing.is(ModTags.NO_DISMANTLE)) return false;
 
         if(!player.isCreative()) {
             return !(world.getBlockState(pos).getDestroySpeed(world, pos) <= -1) && world.getBlockEntity(pos) == null;

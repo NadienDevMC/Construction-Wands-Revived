@@ -23,6 +23,13 @@ java {
 }
 
 repositories {
+    maven {
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
     maven { url = "https://maven.fabricmc.net/" }
     maven { url = "https://maven.blamejared.com" }
     maven { url = "https://maven.shedaniel.me" }
@@ -50,6 +57,9 @@ dependencies {
     // Nullability annotations used by the shared code
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'org.jetbrains:annotations:24.1.0'
+
+    //toms storage
+    modCompileOnly("curse.maven:toms-storage-fabric-396826:${tomsstorage_file_id}") { transitive = false }
 
     //mod menu (compile-only: the config button of the Mods screen is optional)
     modCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }

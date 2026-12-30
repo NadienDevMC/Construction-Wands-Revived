@@ -6,6 +6,8 @@ import org.apache.logging.log4j.Logger;
 import nadiendev.constructionwand.basics.ModStats;
 import nadiendev.constructionwand.client.RenderBlockPreview;
 import nadiendev.constructionwand.containers.ContainerManager;
+import nadiendev.constructionwand.platform.Services;
+import nadiendev.constructionwand.containers.handlers.HandlerAdvWirelessTerminal;
 import nadiendev.constructionwand.containers.handlers.HandlerBundle;
 import nadiendev.constructionwand.containers.handlers.HandlerCapability;
 import nadiendev.constructionwand.containers.handlers.HandlerShulkerbox;
@@ -48,6 +50,12 @@ public class ConstructionWand
         instance.containerManager.register(new HandlerCapability());
         instance.containerManager.register(new HandlerShulkerbox());
         instance.containerManager.register(new HandlerBundle());
+
+        // Tom's Simple Storage has a build for both loaders, with the same classes
+        if(Services.PLATFORM.isModLoaded("toms_storage")) {
+            instance.containerManager.register(new HandlerAdvWirelessTerminal());
+            LOGGER.info("Tom's Simple Storage integration added");
+        }
     }
 
     public static ResourceLocation loc(String name) {

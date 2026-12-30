@@ -71,6 +71,13 @@ repositories {
     maven { url = "https://maven.architectury.dev/" }
     maven { url = "https://maven.blamejared.com" }
     maven { url = "https://maven.theillusivec4.top/" }
+    maven {
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
 }
 
 dependencies {
@@ -90,6 +97,24 @@ dependencies {
 
     //botania
     modCompileOnly "vazkii.botania:Botania:${botania}:api"
+
+    //l2 backpack
+    modCompileOnly("curse.maven:l2-backpack-620229:${l2backpack_file_id}") { transitive = false }
+
+    //l2 library
+    modCompileOnly("curse.maven:l2library-620203:${l2library_file_id}") { transitive = false }
+
+    //beyond dimensions
+    modCompileOnly("curse.maven:beyond-dimensions-1222890:${beyonddimensions_file_id}") { transitive = false }
+
+    //occultism
+    modCompileOnly("curse.maven:occultism-361026:${occultism_file_id}") { transitive = false }
+
+    //projecte
+    modCompileOnly("curse.maven:projecte-226410:${projecte_file_id}") { transitive = false }
+
+    //toms storage
+    modCompileOnly("curse.maven:toms-storage-378609:${tomsstorage_file_id}") { transitive = false }
 
     // EMI 1.1.24 does not apply its ItemStack#getTooltip mixin on Forge 47.4.23, and REI needs architectury and
     // cloth config at runtime. The integrations still compile and activate on their own when the mod is present.

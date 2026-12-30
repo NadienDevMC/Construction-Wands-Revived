@@ -12,27 +12,27 @@ import nadiendev.constructionwand.items.containeritems.ItemVoidSack;
 import nadiendev.constructionwand.network.ModMessages;
 import nadiendev.constructionwand.network.PacketExchangeSelect;
 import nadiendev.constructionwand.network.PacketToggleVoidSackActive;
+import nadiendev.constructionwand.network.PacketWandRedo;
 import nadiendev.constructionwand.network.PacketWandUndo;
 
 public class KeybindHandler
 {
-    public static final KeyMapping KEY_VOID_SACK_TOGGLE = new KeyMapping(
-            "key." + ConstructionWand.MODID + ".void_sack_toggle",
-            InputConstants.Type.KEYSYM,
-            InputConstants.KEY_M,
-            "key.categories." + ConstructionWand.MODID);
+    public static final KeyMapping KEY_VOID_SACK_TOGGLE = key("void_sack_toggle", InputConstants.KEY_M);
 
-    public static final KeyMapping KEY_EXCHANGE_SELECT = new KeyMapping(
-            "key." + ConstructionWand.MODID + ".exchange_select",
-            InputConstants.Type.KEYSYM,
-            InputConstants.KEY_NUMPAD7,
-            "key.categories." + ConstructionWand.MODID);
+    /** Picks the looked at block as the replacement of the Exchange core. */
+    public static final KeyMapping KEY_EXCHANGE_SELECT = key("exchange_select", InputConstants.KEY_NUMPAD7);
 
-    public static final KeyMapping KEY_WAND_UNDO = new KeyMapping(
-            "key." + ConstructionWand.MODID + ".wand_undo",
-            InputConstants.Type.KEYSYM,
-            InputConstants.KEY_K,
-            "key.categories." + ConstructionWand.MODID);
+    public static final KeyMapping KEY_WAND_UNDO = key("wand_undo", InputConstants.KEY_K);
+
+    public static final KeyMapping KEY_WAND_REDO = key("wand_redo", InputConstants.KEY_J);
+
+    /** Held down to open the radial core selector of the wand. */
+    public static final KeyMapping KEY_WHEEL = key("wheel", InputConstants.KEY_R);
+
+    private static KeyMapping key(String name, int code) {
+        return new KeyMapping("key." + ConstructionWand.MODID + "." + name, InputConstants.Type.KEYSYM, code,
+                "key.categories." + ConstructionWand.MODID);
+    }
 
     /** Called by the loaders whenever keyboard input is processed (or every client tick). */
     public static void onKey() {
@@ -49,6 +49,11 @@ public class KeybindHandler
             }
         }
 
+        if(KEY_WHEEL.consumeClick() && Minecraft.getInstance().screen == null) {
+            ItemStack wand = WandUtil.holdingWand(player);
+            if(wand != null) Minecraft.getInstance().setScreen(new ScreenCoreWheel(wand));
+        }
+
         if(KEY_EXCHANGE_SELECT.consumeClick()) {
             if(WandUtil.holdingWand(player) != null) {
                 ModMessages.sendToServer(new PacketExchangeSelect());
@@ -58,6 +63,12 @@ public class KeybindHandler
         if(KEY_WAND_UNDO.consumeClick()) {
             if(WandUtil.holdingWand(player) != null) {
                 ModMessages.sendToServer(new PacketWandUndo());
+            }
+        }
+
+        if(KEY_WAND_REDO.consumeClick()) {
+            if(WandUtil.holdingWand(player) != null) {
+                ModMessages.sendToServer(new PacketWandRedo());
             }
         }
     }

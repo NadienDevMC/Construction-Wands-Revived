@@ -4,6 +4,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -36,9 +37,18 @@ public class ClientHandler
         KeybindHandler.KEY_VOID_SACK_TOGGLE.setKeyConflictContext(KeyConflictContext.IN_GAME);
         KeybindHandler.KEY_EXCHANGE_SELECT.setKeyConflictContext(KeyConflictContext.IN_GAME);
         KeybindHandler.KEY_WAND_UNDO.setKeyConflictContext(KeyConflictContext.IN_GAME);
+        KeybindHandler.KEY_WAND_REDO.setKeyConflictContext(KeyConflictContext.IN_GAME);
+        KeybindHandler.KEY_WHEEL.setKeyConflictContext(KeyConflictContext.IN_GAME);
 
         event.register(KeybindHandler.KEY_VOID_SACK_TOGGLE);
         event.register(KeybindHandler.KEY_EXCHANGE_SELECT);
         event.register(KeybindHandler.KEY_WAND_UNDO);
+        event.register(KeybindHandler.KEY_WAND_REDO);
+        event.register(KeybindHandler.KEY_WHEEL);
+    }
+
+    @SubscribeEvent
+    public static void registerGuiOverlays(final RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("wand_hud", (gui, graphics, partialTick, screenWidth, screenHeight) -> WandHud.render(graphics));
     }
 }

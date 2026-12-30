@@ -41,7 +41,20 @@ public class WandOptions
         ANY
     }
 
+    /** Shape the Blueprint core builds between its two corners. */
+    public enum SHAPE
+    {
+        LINE,
+        WALL,
+        FLOOR,
+        BOX,
+        CUBE,
+        CIRCLE,
+        RING
+    }
+
     public final WandUpgradesSelectable<IWandCore> cores;
+    public final OptionEnum<SHAPE> shape;
 
     public final OptionEnum<LOCK> lock;
     public final OptionEnum<DIRECTION> direction;
@@ -65,7 +78,14 @@ public class WandOptions
         match = new OptionEnum<>(tag, "match", MATCH.class, MATCH.SIMILAR);
         random = new OptionBoolean(tag, "random", false);
 
-        allOptions = new IOption[]{cores, lock, direction, replace, match, random};
+        shape = new OptionEnum<>(tag, "shape", SHAPE.class, SHAPE.LINE);
+
+        allOptions = new IOption[]{cores, lock, direction, replace, match, random, shape};
+    }
+
+    /** The wand these options belong to. */
+    public ItemStack getWandStack() {
+        return wandStack;
     }
 
     @Nullable

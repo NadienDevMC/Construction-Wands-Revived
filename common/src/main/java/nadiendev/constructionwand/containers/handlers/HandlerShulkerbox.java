@@ -2,14 +2,15 @@ package nadiendev.constructionwand.containers.handlers;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
+import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.api.IContainerHandler;
-import nadiendev.constructionwand.basics.WandUtil;
 
 public class HandlerShulkerbox implements IContainerHandler
 {
@@ -21,47 +22,41 @@ public class HandlerShulkerbox implements IContainerHandler
     }
 
     @Override
+    public boolean isNestable() {
+        return true;
+    }
+
+    @Override
     public int countItems(Player player, ItemStack itemStack, ItemStack inventoryStack) {
-        int count = 0;
-
-        for(ItemStack stack : getItemList(inventoryStack)) {
-            if(WandUtil.stackEquals(stack, itemStack)) count += stack.getCount();
-        }
-
-        return count;
+        return ConstructionWand.instance.containerManager
+                .countInList(player, itemStack, getItemList(inventoryStack));
     }
 
     @Override
     public int useItems(Player player, ItemStack itemStack, ItemStack inventoryStack, int count) {
         NonNullList<ItemStack> itemList = getItemList(inventoryStack);
-        boolean changed = false;
+        int remaining = ConstructionWand.instance.containerManager
+                .useFromList(player, itemStack, itemList, count);
 
-        for(ItemStack stack : itemList) {
-            if(WandUtil.stackEquals(stack, itemStack)) {
-                int toTake = Math.min(count, stack.getCount());
-                stack.shrink(toTake);
-                count -= toTake;
-                changed = true;
-                if(count == 0) break;
-            }
-        }
-        if(changed) {
+        if(remaining < count) {
             setItemList(inventoryStack, itemList);
             player.getInventory().setChanged();
         }
-
-        return count;
+        return remaining;
     }
 
     private NonNullList<ItemStack> getItemList(ItemStack itemStack) {
-        NonNullList<ItemStack> itemStacks = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
         CompoundTag rootTag = itemStack.getTag();
-        if(rootTag != null && rootTag.contains("BlockEntityTag", Tag.TAG_COMPOUND)) {
-            CompoundTag entityTag = rootTag.getCompound("BlockEntityTag");
-            if(entityTag.contains("Items", Tag.TAG_LIST)) {
-                ContainerHelper.loadAllItems(entityTag, itemStacks);
-            }
-        }
+        CompoundTag entityTag = rootTag != null && rootTag.contains("BlockEntityTag", Tag.TAG_COMPOUND)
+                ? rootTag.getCompound("BlockEntityTag") : new CompoundTag();
+
+        // Never smaller than what is stored: bigger modded boxes must not lose items on write back
+        int size = SLOTS;
+        ListTag list = entityTag.getList("Items", Tag.TAG_COMPOUND);
+        for(int i = 0; i < list.size(); i++) size = Math.max(size, (list.getCompound(i).getByte("Slot") & 255) + 1);
+
+        NonNullList<ItemStack> itemStacks = NonNullList.withSize(size, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(entityTag, itemStacks);
         return itemStacks;
     }
 

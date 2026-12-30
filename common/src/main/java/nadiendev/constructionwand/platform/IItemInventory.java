@@ -22,4 +22,10 @@ public interface IItemInventory {
         }
         return remaining;
     }
+
+    /** Whether {@link #setStack} would accept this stack in the slot. */
+    boolean canSetStack(int slot, ItemStack stack);
+
+    /** Replaces the content of the slot. Returns false, changing nothing, if that is not possible. */
+    boolean setStack(int slot, ItemStack stack);
 }

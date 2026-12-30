@@ -6,7 +6,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import nadiendev.constructionwand.basics.ConfigClient;
 import nadiendev.constructionwand.basics.WandUtil;
+import nadiendev.constructionwand.basics.option.IOption;
 import nadiendev.constructionwand.basics.option.WandOptions;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
 import nadiendev.constructionwand.items.wand.ItemWand;
 import nadiendev.constructionwand.network.ModMessages;
 import nadiendev.constructionwand.network.PacketQueryUndo;
@@ -37,14 +39,21 @@ public class ClientEvents
     public static boolean onMouseScroll(double scroll) {
         Player player = Minecraft.getInstance().player;
 
+        // (OPT)+Scroll without sneaking changes the blocks per click
+        if(player != null && !player.isCrouching() && isOptKeyDown() && scroll != 0) {
+            return BlockLimitControl.scroll(player, scroll);
+        }
+
         if(player == null || !modeKeyCombDown(player) || scroll == 0) return false;
 
         ItemStack wand = WandUtil.holdingWand(player);
         if(wand == null) return false;
 
         WandOptions wandOptions = new WandOptions(wand);
-        wandOptions.lock.next(scroll < 0);
-        ModMessages.sendToServer(new PacketWandOption(wandOptions.lock, true));
+        // The Blueprint core has no direction lock: the same gesture picks the shape
+        IOption<?> option = wandOptions.cores.get() instanceof ItemCoreBlueprint ? wandOptions.shape : wandOptions.lock;
+        option.next(scroll < 0);
+        ModMessages.sendToServer(new PacketWandOption(option, true));
         return true;
     }
 

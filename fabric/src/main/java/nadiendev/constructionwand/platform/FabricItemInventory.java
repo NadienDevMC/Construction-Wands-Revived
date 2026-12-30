@@ -3,6 +3,7 @@ package nadiendev.constructionwand.platform;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
+import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.world.item.ItemStack;
 
@@ -49,6 +50,33 @@ public record FabricItemInventory(Storage<ItemVariant> storage) implements IItem
             long extracted = view.extract(resource, amount, transaction);
             if (!simulate) transaction.commit();
             return extracted <= 0 ? ItemStack.EMPTY : resource.toStack((int) extracted);
+        }
+    }
+
+    @Override
+    public boolean canSetStack(int slot, ItemStack stack) {
+        return replace(slot, stack, false);
+    }
+
+    @Override
+    public boolean setStack(int slot, ItemStack stack) {
+        return replace(slot, stack, true);
+    }
+
+    /** Swaps the slot's content in one transaction, committed only if both halves succeed completely. */
+    private boolean replace(int slot, ItemStack stack, boolean commit) {
+        List<StorageView<ItemVariant>> views = views();
+        if (slot < 0 || slot >= views.size() || stack.isEmpty()) return false;
+        if (!(views.get(slot) instanceof SingleSlotStorage<ItemVariant> single) || single.isResourceBlank()) return false;
+
+        long amount = single.getAmount();
+        try (Transaction transaction = Transaction.openOuter()) {
+            if (single.extract(single.getResource(), amount, transaction) != amount) return false;
+            if (single.insert(ItemVariant.of(stack), stack.getCount(), transaction) != stack.getCount()) return false;
+            if (commit) {
+                transaction.commit();
+            }
+            return true;
         }
     }
 

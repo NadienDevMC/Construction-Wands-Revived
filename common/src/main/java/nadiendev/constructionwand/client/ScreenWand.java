@@ -11,6 +11,7 @@ import nadiendev.constructionwand.network.ModMessages;
 import nadiendev.constructionwand.ConstructionWand;
 import nadiendev.constructionwand.basics.option.IOption;
 import nadiendev.constructionwand.basics.option.WandOptions;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
 import nadiendev.constructionwand.network.PacketWandOption;
 
 import javax.annotation.Nonnull;
@@ -43,6 +44,7 @@ public class ScreenWand extends Screen {
         createButton(1, 0, wandOptions.replace);
         createButton(1, 1, wandOptions.match);
         createButton(1, 2, wandOptions.random);
+        if(wandOptions.cores.get() instanceof ItemCoreBlueprint) createButton(0, N_ROWS, wandOptions.shape);
     }
 
     @Override
@@ -78,6 +80,8 @@ public class ScreenWand extends Screen {
         ModMessages.sendToServer(new PacketWandOption(option, false));
         button.setMessage(getButtonLabel(option));
         button.setTooltip(getButtonTooltip(option));
+        // Some buttons only exist for certain cores
+        if(option == wandOptions.cores) rebuildWidgets();
     }
 
     private int getX(int n) {

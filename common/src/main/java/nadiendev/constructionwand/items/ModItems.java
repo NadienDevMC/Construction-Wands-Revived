@@ -5,6 +5,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Tiers;
 import nadiendev.constructionwand.items.containeritems.ItemVoidSack;
 import nadiendev.constructionwand.items.core.ItemCoreAngel;
+import nadiendev.constructionwand.items.core.ItemCoreBlueprint;
 import nadiendev.constructionwand.items.core.ItemCoreDestruction;
 import nadiendev.constructionwand.items.core.ItemCoreExchange;
 import nadiendev.constructionwand.items.upgrade.ItemEnergyUpgrade;
@@ -32,6 +33,7 @@ public class ModItems
     public static final RegistryObject<Item> CORE_ANGEL = ITEMS.register("core_angel", () -> new ItemCoreAngel(propUpgrade()));
     public static final RegistryObject<Item> CORE_DESTRUCTION = ITEMS.register("core_destruction", () -> new ItemCoreDestruction(propUpgrade()));
     public static final RegistryObject<Item> CORE_EXCHANGE = ITEMS.register("core_exchange", () -> new ItemCoreExchange(propUpgrade()));
+    public static final RegistryObject<Item> CORE_BLUEPRINT = ITEMS.register("core_blueprint", () -> new ItemCoreBlueprint(propUpgrade()));
 
     // Upgrades
     public static final RegistryObject<Item> ENERGY_UPGRADE = ITEMS.register("energy_upgrade", () -> new ItemEnergyUpgrade(propUpgrade()));
@@ -43,7 +45,7 @@ public class ModItems
     @SuppressWarnings("unchecked")
     public static final RegistryObject<Item>[] WANDS = new RegistryObject[] {WAND_WOOD, WAND_STONE, WAND_COPPER, WAND_IRON, WAND_GOLD, WAND_DIAMOND, WAND_NETHERITE, WAND_INFINITY};
     @SuppressWarnings("unchecked")
-    public static final RegistryObject<Item>[] CORES = new RegistryObject[] {CORE_ANGEL, CORE_DESTRUCTION, CORE_EXCHANGE};
+    public static final RegistryObject<Item>[] CORES = new RegistryObject[] {CORE_ANGEL, CORE_DESTRUCTION, CORE_EXCHANGE, CORE_BLUEPRINT};
     @SuppressWarnings("unchecked")
     public static final RegistryObject<Item>[] CONTAINERITEMS = new RegistryObject[] {VOID_SACK};
 
